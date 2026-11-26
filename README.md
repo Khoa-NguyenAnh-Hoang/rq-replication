@@ -28,7 +28,8 @@ generator in `report/`) and Phase 10 (reproduction pass per
 | 8 | Robustness & error analysis (length proxy, error buckets, 3-seed stability) | **done incl. real-data run** (length ruled out: bucketed AUROC flat 0.84–0.89; seed-robust mid-layer band; single-layer seed noise flagged) |
 | 9 | Writing: report + slides from metrics JSONLs | pending |
 
-Planning documents: [docs/MASTER_PLAN.md](docs/MASTER_PLAN.md) ·
+Planning documents: [docs/HANDOFF.md](docs/HANDOFF.md) (status and remaining work; start here with [AGENTS.md](AGENTS.md)) ·
+[docs/MASTER_PLAN.md](docs/MASTER_PLAN.md) ·
 [EXPERIMENT_PROTOCOL.md](docs/EXPERIMENT_PROTOCOL.md) ·
 [REPOSITORY_DESIGN.md](docs/REPOSITORY_DESIGN.md) ·
 [IMPLEMENTATION_ROADMAP.md](docs/IMPLEMENTATION_ROADMAP.md) ·
