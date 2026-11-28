@@ -9,7 +9,7 @@ import torch
 from sklearn.metrics import roc_auc_score
 
 from rq_probe.config import Config
-from rq_probe.evaluate import EvaluateError, read_records, run_evaluate
+from rq_probe.evaluate import NULL_DIRECTIONS, EvaluateError, read_records, run_evaluate
 from rq_probe.probes.trainable import probe_artifact_path, run_train
 
 N, L, K = 60, 3, 4
@@ -85,7 +85,7 @@ def test_outputs_written(workspace):
     assert fig.is_file() and fig.stat().st_size > 1000
 
 
-def test_negative_control_is_chance(workspace):
+def test_negative_control_records_random_direction_null(workspace):
     run_evaluate(make_cfg(), pca_path=workspace, probes=["logistic"], log=LOG_QUIET)
     out = run_evaluate(make_cfg(), pca_path=workspace, probes=["logistic"],
                        negative_control=True, log=LOG_QUIET)
@@ -95,6 +95,16 @@ def test_negative_control_is_chance(workspace):
     assert all(0.2 < r["auroc_test"] < 0.8 for r in control)
     real = {r["layer"]: r["auroc_test"] for r in read_records(out)}
     assert max(r["auroc_test"] for r in control) < min(real.values())  # signal beats shuffled labels
+    # a label-free probe is an arbitrary direction, so each layer stores the spread of arbitrary ones
+    for r in control:
+        null = r["random_direction_null"]
+        assert null["n"] == NULL_DIRECTIONS and null["q025"] <= null["mean"] <= null["q975"]
+        assert r["real_logistic_auroc"] == pytest.approx(real[r["layer"]])
+        assert r["real_above_null_q975"] == (real[r["layer"]] > null["q975"])
+    # without a logistic probe in the same call the comparison is simply not recorded
+    run_evaluate(make_cfg(), pca_path=workspace, probes=["diffmean"], negative_control=True, log=LOG_QUIET)
+    control = read_records(out.parent / f"auroc_{workspace.stem}_shuffled.jsonl")
+    assert all(r["real_logistic_auroc"] is None and r["real_above_null_q975"] is None for r in control)
 
 
 def test_fit_comparison_table(workspace):

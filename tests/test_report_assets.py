@@ -88,3 +88,17 @@ def test_main_generates_assets(workspace):
         assert (out / name).is_file(), name
     summary = (out / "robustness_summary.md").read_text(encoding="utf-8")
     assert "Negative control" in summary and "Seed stability" in summary and "word-count-only AUROC 0.55" in summary
+
+    # LaTeX tables for report/paper
+    tables = Path("report/paper/tables")
+    ta = (tables / "tab_auroc.tex").read_text(encoding="utf-8")
+    assert r"\label{tab:auroc}" in ta and "Layer 0 & 0.500 [0.400, 0.600]" in ta
+    assert "Best layer & 2 (0.700 [0.400, 0.800])" in ta and "Mean, layers 13--25 & -- & -- & --" in ta
+    tal = (tables / "tab_alignment.tex").read_text(encoding="utf-8")
+    assert r"\label{tab:alignment}" in tal and "logistic + hinge & 0.900 & 0.900 & -- & 0.500 & 0.700" in tal
+    tr = (tables / "tab_robustness.tex").read_text(encoding="utf-8")
+    assert r"\label{tab:robustness}" in tr and "Shuffled-label control" in tr and "0.500 / 0.510 / 0.520 over 3 layers" in tr
+    te = (tables / "tab_errors.tex").read_text(encoding="utf-8")
+    assert r"\label{tab:errors}" in te and "logistic & 1 & 0 & 0 & 1 & 1.000" in te
+    for tex in (ta, tal, tr, te):
+        assert tex.count(r"\begin{table}") == 1 and tex.count(r"\end{table}") == 1

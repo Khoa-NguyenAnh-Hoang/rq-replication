@@ -3,10 +3,14 @@
 Scores each probe artifact against its PCA artifact. Protocol (docs/
 EXPERIMENT_PROTOCOL.md §6, §7.4): the test split is touched exactly once per
 (probe, layer) here and never fed back; train/dev AUROCs are logged in the
-JSONL for diagnosis only, clearly labeled. The shuffled-label negative control
-(`negative_control=True`) permutes TRAIN labels only (seeded), retrains the
-logistic probe per layer, and scores the untouched real test labels — chance
-performance is the expected outcome.
+JSONL for diagnosis only, clearly labeled.
+
+Negative control (`negative_control=True`): permute TRAIN labels (seeded),
+retrain the logistic probe per layer, and score the untouched real test
+labels. The result is read against a random-direction null, recorded in the
+same file: a label-free probe is an arbitrary direction, and arbitrary
+directions in this PCA space are not a fair coin, so "AUROC near 0.5 at every
+layer" is not the right expectation for the control.
 """
 
 from __future__ import annotations
@@ -25,6 +29,7 @@ from .plotting import fig1_auroc
 from .probes.trainable import probe_artifact_path, train_layer
 
 METRICS_DIR = Path("outputs/metrics")
+NULL_DIRECTIONS = 500  # random directions per layer that the negative control is read against
 
 
 class EvaluateError(RuntimeError):
@@ -188,15 +193,27 @@ def run_evaluate(
     log(f"saved figure to {fig}")
 
     if negative_control:
-        _run_negative_control(cfg, pca_path, X, y, splits, masks, meta_common, log)
+        real_logistic = {r["layer"]: r["auroc_test"] for r in records if r["probe"] == "logistic"}
+        _run_negative_control(cfg, pca_path, X, y, splits, masks, meta_common, real_logistic, log)
 
     _write_fit_comparison(pca_path, log)
     return jsonl_path
 
 
-def _run_negative_control(cfg, pca_path, X, y, splits, masks, meta_common, log) -> None:
-    """Shuffle TRAIN labels (seeded), retrain logistic per layer, score the
-    untouched real test labels; ≈0.5 is the expected outcome."""
+def _random_direction_null(X_test: torch.Tensor, y_test: np.ndarray, k: int, seed: int) -> dict:
+    """Test AUROC of k random unit directions in the same PCA space."""
+    g = torch.Generator().manual_seed(seed)
+    W = torch.randn(X_test.shape[1], k, generator=g)
+    W = W / W.norm(dim=0, keepdim=True)
+    aucs = [auroc(y_test, (X_test @ W[:, j]).numpy()) for j in range(k)]
+    q = np.quantile(aucs, [0.025, 0.975])
+    return {"n": k, "mean": float(np.mean(aucs)), "sd": float(np.std(aucs)), "q025": float(q[0]), "q975": float(q[1])}
+
+
+def _run_negative_control(cfg, pca_path, X, y, splits, masks, meta_common, real_logistic, log) -> None:
+    """Shuffle TRAIN labels (seeded), retrain logistic per layer, and score the
+    untouched real test labels. Each layer's result is stored next to a
+    random-direction null and, when available, the real logistic probe's AUROC."""
     train_idx = torch.tensor([i for i, s in enumerate(splits) if s == "train"], dtype=torch.long)
     rng = np.random.default_rng(cfg.experiment.seed)
     y_shuffled = y.clone()
@@ -205,6 +222,7 @@ def _run_negative_control(cfg, pca_path, X, y, splits, masks, meta_common, log) 
     hp = cfg.probe_hparams
     records = []
     t0 = time.time()
+    X_test, y_test = X[masks["test"]], y[masks["test"]].numpy()
     for layer in range(X.shape[1]):
         res = train_layer(
             X[:, layer, :], y_shuffled, splits,
@@ -214,20 +232,31 @@ def _run_negative_control(cfg, pca_path, X, y, splits, masks, meta_common, log) 
             early_stopping_metric=hp.early_stopping_metric, log=lambda *_: None,
         )
         scores = X[:, layer, :] @ res["W"]  # res["W"] is this layer's [K] vector
+        null = _random_direction_null(X_test[:, layer, :], y_test, NULL_DIRECTIONS, cfg.experiment.seed + layer)
+        real = real_logistic.get(layer)
         records.append(
             {
                 "layer": layer,
                 "probe": "logistic_shuffled",
-                "auroc_test": auroc(y[masks["test"]].numpy(), scores[masks["test"]].numpy()),
+                "auroc_test": auroc(y_test, scores[masks["test"]].numpy()),
                 "control": "shuffled_train_labels",
+                "random_direction_null": null,
+                "real_logistic_auroc": real,
+                "real_above_null_q975": None if real is None else bool(real > null["q975"]),
                 "meta": meta_common,
             }
         )
     aucs = [r["auroc_test"] for r in records]
+    nulls = [r["random_direction_null"] for r in records]
+    above = sum(1 for r in records if r["real_above_null_q975"])
     out = METRICS_DIR / f"auroc_{pca_path.stem}_shuffled.jsonl"
     _write_jsonl(out, records)
     log(
         f"negative control (shuffled train labels, real test labels): AUROC "
-        f"min/mean/max = {min(aucs):.3f}/{sum(aucs) / len(aucs):.3f}/{max(aucs):.3f} -> {out} "
-        f"({time.time() - t0:.0f}s)"
+        f"min/mean/max = {min(aucs):.3f}/{sum(aucs) / len(aucs):.3f}/{max(aucs):.3f}"
+    )
+    log(
+        f"random-direction null ({NULL_DIRECTIONS} directions per layer): per-layer 95% range spans "
+        f"{min(n['q025'] for n in nulls):.3f} to {max(n['q975'] for n in nulls):.3f}; real logistic probe "
+        f"above the 97.5th percentile at {above}/{len(records)} layers -> {out} ({time.time() - t0:.0f}s)"
     )

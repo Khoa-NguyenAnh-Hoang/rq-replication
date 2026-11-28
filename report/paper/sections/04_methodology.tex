@@ -1,0 +1,68 @@
+% ============================================================
+%  sections/04_methodology.tex
+% ============================================================
+
+\section{Methodology}
+\label{sec:method}
+
+\textbf{Representations.}
+Each question is passed through Qwen3-4B (fp16 weights, batch 16,
+\texttt{max\_length} 512) with \texttt{output\_hidden\_states}, giving 37
+hidden states per example (embedding output plus 36 layers, each 2,560
+dimensional). Following the original, the primary representation is the
+last-token state $h_T$; the mean-pooled alternative
+$\bar{h} = \frac{1}{T}\sum_t h_t$ (Eq.~1 of the original) is computed with
+the attention mask so that padding cannot leak into the average. Truncation
+at 512 tokens is a no-op on RQ: 0 of 4,997 rows exceed it. The extraction is
+batched but proven equivalent to the original's batch-1 procedure by tests
+that compare both against the same reference model.
+
+\textbf{PCA.}
+Per layer, representations are projected onto the leading 64 principal
+components, as in the original (App.~A there argues this loses almost
+nothing relative to the full space). We force the exact SVD solver so that
+re-runs are bit-identical. Two fit variants are computed: the
+\emph{published protocol} (fitted on all rows, as in the released code) as
+primary, and a \emph{leakage-controlled} variant (fitted on training rows
+only), because the original's appendix states the mean should be computed on
+the training split while its code uses all rows. As a protocol check, the
+64th component explains between 0.13\% and 0.23\% of last-token variance per
+layer, consistent with the original's ``well below 1\%''.
+
+\textbf{Probes.}
+The diffMean direction is $w_{\mathrm{DM}} = \mu_+ - \mu_-$ over training
+examples, unit-normalised; the logistic probe minimises cross-entropy and the
+hinge probe the margin loss $\mathrm{clamp}(1 - y\cdot z)$ with
+$y \in \{-1, 1\}$, both as single linear maps without bias, trained with SGD
+(lr 0.1, weight decay 0, batch 256, at most 1000 epochs, patience 20 on
+validation loss). Seeds are reset before every layer so that a layer's probe
+does not depend on which other layers were trained in the same run; every
+probe artifact stores the PCA fit it consumed, the hyperparameters and the
+seed.
+
+\textbf{Metrics.}
+Table~\ref{tab:metrics} lists them. AUROC comes with the analytic
+Hanley--McNeil 95\% interval; probe agreement uses direction cosine,
+Spearman correlation between test-split scores (bootstrap interval, $B =
+2000$, seed 0, resampling unit = examples), and Jaccard overlap of the
+top- and bottom-20\% of ranked examples (fraction 0.2, as in the original
+paper; the released transfer notebook used 0.1). Following App.~B of the
+original, a PCA-space probe scores an original-space example exactly via
+$w_x = C^\top w_z$, $b_x = -\mu\cdot w_x$; we use this closed form as a
+self-check of the map-back math rather than as an analysis stage.
+
+\textbf{Controls.}
+Because a linear probe establishes decodability rather than model behaviour,
+the evaluation adds four controls. (i) \emph{Shuffled-label control}: the
+logistic probe is retrained on permuted training labels (seeded) and scored
+on the untouched real test labels. (ii) \emph{Random-direction reference}: a
+label-free probe is an arbitrary direction, and in this 64-dimensional space
+arbitrary directions are not a fair coin, so the shuffled-label result is
+read against the AUROC of 500 random unit directions per layer. (iii)
+\emph{Length proxy}: word count used as the score, plus the correlation
+between probe scores and length, because the rhetorical class is longer on
+average. (iv) \emph{Seed stability}: probes retrained under seeds 42, 1 and 2
+to separate training-seed noise from sampling noise, which the analytic
+interval does not cover.
+
+\input{tables/tab_metrics}

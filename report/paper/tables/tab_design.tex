@@ -1,0 +1,26 @@
+% ============================================================
+%  tables/tab_design.tex  (hand-written; no measured numbers)
+% ============================================================
+
+\begin{table}[t]
+\centering
+\caption{Replication design: the original study \cite{yao2026rhetorical} against this work.}
+\label{tab:design}
+\footnotesize
+\begin{tabular}{p{3.0cm}p{4.0cm}p{4.4cm}}
+\toprule
+\textbf{Component} & \textbf{Original} & \textbf{This work} \\
+\midrule
+Datasets & RQ + SRAQ & RQ only (SRAQ transfer excluded) \\
+Models & Qwen3-32B, Llama-3.3-70B & Qwen3-4B (fp16) \\
+Formulation & question-with-context, full turn & question-with-context only \\
+Pooling & last token and mean token & last token and mean token \\
+PCA & 64 components per setting & 64 components, fitted on all rows (published protocol) and on training rows (leakage-controlled variant) \\
+Probes & diffMean, hinge, logistic & same, with the released trainer vendored and repaired \\
+Hyperparameters & not stated in the paper & released \texttt{train.py} defaults (SGD, lr 0.1, weight decay 0, batch 256, $\leq 1000$ epochs, patience 20) \\
+Metrics & AUROC, cosine, Spearman, Jaccard, Hanley--McNeil CI & same, plus a random-direction reference for the negative control and a length proxy \\
+Evaluation & test split & test split, touched once per (probe, layer) \\
+Transfer & cross-dataset (RQ $\leftrightarrow$ SRAQ) & excluded \\
+\bottomrule
+\end{tabular}
+\end{table}

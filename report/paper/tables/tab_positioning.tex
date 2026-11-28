@@ -1,0 +1,21 @@
+% ============================================================
+%  tables/tab_positioning.tex  (hand-written; no measured numbers)
+% ============================================================
+
+\begin{table}[t]
+\centering
+\caption{Positioning of this replication. Prior rows follow \cite{yao2026rhetorical} and the references therein.}
+\label{tab:positioning}
+\footnotesize
+\begin{tabular}{p{3.2cm}p{3.2cm}p{4.6cm}}
+\toprule
+\textbf{Work} & \textbf{Scale} & \textbf{Focus} \\
+\midrule
+Linguistic studies of rhetorical questions \cite{frank1990rhetorical,ilie2016rhetorical,roberts1994figurative} & pre-LLM & pragmatic and discourse functions \\
+Linear probes and direction geometry \cite{alain2017understanding,belinkov2022probing,park2023linear,marks2024geometry} & method & decodability of features from representations \\
+Rhetorical style in LLMs \cite{mao2025counterfactual,ikumariegbe2025sraq} & hosted LLMs & classification or annotation, not representations \\
+Yao et al. \cite{yao2026rhetorical} & Qwen3-32B, Llama-3.3-70B (RQ, SRAQ) & decodability vs.\ alignment across datasets and layers \\
+\textbf{This work} & \textbf{Qwen3-4B (RQ only)} & same design at reduced scale, plus leakage and seed controls, a length proxy, and error analysis \\
+\bottomrule
+\end{tabular}
+\end{table}

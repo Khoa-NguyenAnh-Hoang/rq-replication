@@ -1,0 +1,52 @@
+% ============================================================
+%  sections/02_related_work.tex
+% ============================================================
+
+\section{Related Work}
+\label{sec:related}
+
+\textbf{Rhetorical questions.}
+In linguistics, rhetorical questions are defined by their function rather
+than their form: they convey stance or persuasion while keeping the shape of
+an information-seeking question~\cite{frank1990rhetorical,ilie2016rhetorical},
+and figurative language in general is used for effect rather than
+content~\cite{roberts1994figurative}. Computational work has mostly framed
+them as classification: Zhuang and Riloff built the RQ dataset used here and
+showed that context helps separate rhetorical from information-seeking
+questions~\cite{zhuang2020rq}; Ikwumariegbe et al.\ study rhetorically
+ambiguous questions with QA-style judgments and release the SRAQ
+dataset~\cite{ikumariegbe2025sraq}; and Mao et al.\ measure rhetorical style
+with counterfactual LLM judges~\cite{mao2025counterfactual}. These lines
+score text or behaviour; they do not look at where, or in what form, a model
+represents rhetorical intent.
+
+\textbf{Linear probes and representational directions.}
+Linear probes read a property out of a frozen representation with a linear
+classifier, a method introduced for intermediate layers by Alain and
+Bengio~\cite{alain2017understanding} and surveyed by
+Belinkov~\cite{belinkov2022probing}. The linear representation hypothesis
+holds that high-level concepts are encoded as directions in activation
+space~\cite{park2023linear}, and linear-probe directions such as the
+training-free diffMean direction have been used to locate concepts
+geometrically~\cite{marks2024geometry}. The original study's contribution is
+to show, on rhetorical questions, that the second observation cuts both ways:
+a property can be decodable while different probes that decode it point in
+different directions~\cite{yao2026rhetorical}.
+
+\textbf{The original study.}
+Yao et al.\ probe two social-media datasets (RQ, SRAQ) with three linear
+probes over PCA-reduced last-token and mean-pooled representations of
+Qwen3-32B and Llama-3.3-70B~\cite{yao2026rhetorical}. Their findings: (i)
+trained probes peak at AUROC 0.85--0.9 on RQ at intermediate layers, with
+diffMean lower; (ii) hinge and logistic directions are nearly identical
+(cosine close to 1), while diffMean agrees with them only partially (cosine
+mostly below 0.7 on RQ); (iii) the overlap of top-ranked examples is low
+(about 0.25) while bottom-ranked overlap is higher (about 0.5), so informational
+status is ranked consistently but rhetorical status is heterogeneous; and
+(iv) mean pooling offers no advantage over last-token representations. Table
+1 of their qualitative section additionally shows that diffMean directions
+trained on different datasets favour examples of different length and form.
+
+Table~\ref{tab:positioning} summarises where this replication sits.
+
+\input{tables/tab_positioning}

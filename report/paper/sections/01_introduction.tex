@@ -1,0 +1,82 @@
+% ============================================================
+%  sections/01_introduction.tex
+% ============================================================
+
+\section{Introduction}
+\label{sec:intro}
+
+% --- Context ---
+A rhetorical question does not ask for an answer. ``Do you really believe
+that?'' expresses doubt, and ``Who would ever agree with this?'' performs
+criticism. Linguistics has long treated this as a pragmatic phenomenon with
+characteristic forms and discourse functions~\cite{frank1990rhetorical,
+ilie2016rhetorical,roberts1994figurative}, and computational work has studied
+rhetorical questions as a classification problem over text
+features~\cite{zhuang2020rq,ikumariegbe2025sraq,mao2025counterfactual}.
+What a language model \emph{internally} does with a rhetorical question is a
+different question, and a recent study addresses it directly: Yao et
+al.~\cite{yao2026rhetorical} probe LLM representations with linear probes and
+report two findings. First, rhetorical intent is linearly decodable from
+decoder-only representations, most stably in last-token states. Second---and
+this is the part that matters beyond this dataset---\emph{decodability does not
+imply a shared direction}: probes with similar AUROC induce substantially
+different rankings of the same examples, so rhetorical questions appear to be
+encoded by multiple directions emphasising different cues rather than one
+linear feature.
+
+% --- Gap: why a replication ---
+The original study runs Qwen3-32B and Llama-3.3-70B on two datasets. Both are
+outside the reach of a course project, but the claims are about
+\emph{representational geometry}, not about a particular size, and the original
+itself reports broadly consistent trends for smaller models in its appendix.
+That makes a reduced-scale replication informative in one of two directions: if
+the pattern holds at 4B, the dissociation between separability and alignment is
+not an artefact of scale; if it does not, the dissociation is the more
+interesting result. Which of the two happens is an empirical question, and
+either outcome is reportable as long as the pipeline is verified.
+
+% --- Contributions ---
+This paper makes four contributions:
+
+\begin{enumerate}
+    \item \textbf{A verified partial replication at 4B scale.} The released
+          probe code is vendored with its crashes and loading behaviour repaired;
+          the extraction, PCA, probing, evaluation and alignment stages all run
+          on real data, and every acceptance gate from the original paper is
+          checked rather than assumed (Sections~\ref{sec:results}).
+    \item \textbf{Leakage and provenance controls the original does not report.}
+          The released PCA code fits on all rows including test, contradicting
+          the original's own appendix; we run the published protocol as primary
+          and a training-fitted variant side by side
+          (Section~\ref{sec:results}). Probe artifacts record which PCA fit
+          trained them.
+    \item \textbf{A stronger negative control.} A shuffled-label control in this
+          representation space is not a fair coin: arbitrary directions already
+          separate the test classes by up to $\pm 0.2$ AUROC. We therefore read
+          the control against a random-direction reference, which the real probe
+          beats at 36 of 37 layers (Section~\ref{sec:results}).
+    \item \textbf{Traceable numbers.} Every measured number in this paper comes
+          from a generated table backed by metric records, and the pipeline is
+          covered by 77 tests (Section~\ref{sec:repro}).
+\end{enumerate}
+
+% --- Research questions ---
+We organise the study around the original paper's three questions, asked at our
+scale:
+\begin{itemize}
+    \item \textbf{RQ1 (decodability).} At which layers is rhetorical intent
+          linearly decodable from Qwen3-4B representations, and how does the
+          layer profile compare to the original?
+    \item \textbf{RQ2 (probe comparison).} Do the trained probes (logistic,
+          hinge) outperform the training-free diffMean direction?
+    \item \textbf{RQ3 (alignment).} Do probes with similar AUROC find the same
+          direction, or different ones?
+\end{itemize}
+
+% --- Structure ---
+Section~\ref{sec:related} positions the work. Section~\ref{sec:design} states
+what is replicated and what changes. Section~\ref{sec:method} describes the
+methodology and controls. Section~\ref{sec:results} reports results per research
+question with the robustness checks, Section~\ref{sec:threats} the threats to
+validity, Section~\ref{sec:repro} reproducibility, and
+Section~\ref{sec:conclusion} concludes.

@@ -1,0 +1,25 @@
+% ============================================================
+%  tables/tab_metrics.tex  (hand-written; no measured numbers)
+% ============================================================
+
+\begin{table}[t]
+\centering
+\caption{Metrics and where each number comes from. All computations live in the repository.}
+\label{tab:metrics}
+\footnotesize
+\begin{tabular}{p{3.4cm}p{4.2cm}p{3.8cm}}
+\toprule
+\textbf{Metric} & \textbf{Definition} & \textbf{Computation} \\
+\midrule
+AUROC & class separation of probe scores & \texttt{scikit-learn} on test-split projections \\
+95\% CI & Hanley--McNeil analytic interval, $z = 1.96$ & port of the released analysis code \\
+Cosine & angle between unit-normalized probe directions & per layer, PCA space \\
+Spearman $\rho$ & rank agreement between two probes' scores & test split, bootstrap CI over examples ($B = 2000$, seed 0) \\
+Jaccard & overlap of the top/bottom-20\% ranked sets & $\frac{|A_p \cap B_p|}{|A_p \cup B_p|}$, threshold by \texttt{argpartition} \\
+Map-back check & $w_x = C^\top w_z$, $b_x = -\mu \cdot w_x$ & PCA-space AUROC recomputed in the original space \\
+Random-direction reference & AUROC of arbitrary unit directions in the same space & 500 directions per layer, seeded \\
+Length proxy & word count used as the score; $|\rho|(\text{score}, \text{words})$ & test split, tercile-restricted AUROC \\
+Seed stability & probe AUROC under seeds 42, 1, 2 & retrains per layer, weights not stored \\
+\bottomrule
+\end{tabular}
+\end{table}

@@ -1,0 +1,38 @@
+% ============================================================
+%  sections/08_conclusion.tex
+% ============================================================
+
+\section{Conclusion}
+\label{sec:conclusion}
+
+We replicated the two central claims of Yao et al.~\cite{yao2026rhetorical}
+at 4B scale on the RQ dataset. First, rhetorical intent is linearly decodable
+from Qwen3-4B representations: trained probes reach a test AUROC of 0.867 at
+an intermediate layer, with signal already present at the embedding output,
+and the layer profile matches the original's shape. Second---the claim that
+matters beyond this dataset---decodability does not come with a shared
+direction: the two trained probes agree almost perfectly (cosine 0.922),
+while the training-free diffMean direction, which separates the classes
+nearly as well at its best layer, points somewhere else (cosine 0.52), and
+the top of the ranking overlaps less than the bottom for every probe pair.
+Mean pooling, unhelpful in the original, is a clear loss at this scale.
+
+\textbf{Limitations.}
+The replication covers one model, one dataset, one formulation, three seeds;
+the original's cross-dataset transfer analysis is not attempted. Probe
+hyperparameters are the released code's defaults, which the paper does not
+state. Single-layer AUROC values carry training-seed noise that the analytic
+interval does not cover, so all layer-level statements are band-level. Peak
+layers are selected on the test split and are optimistic. And the standing
+restriction of the original applies unchanged: a linear probe demonstrates
+decodability, not use---nothing here shows that the model exploits these
+directions when it answers.
+
+\textbf{Future work.}
+The two natural extensions are the ones excluded here for scale: a second
+model (the original's appendix suggests Qwen3-8B behaves consistently) and
+cross-dataset transfer with SRAQ, which would test the alignment claims
+under distribution shift. Within this setup, seed-averaged probe curves and
+a steer-free intervention test of whether the identified directions matter
+for the model's own question generation would strengthen the decodability
+versus use distinction.

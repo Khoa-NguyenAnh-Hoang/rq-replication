@@ -1,0 +1,28 @@
+% ============================================================
+%  sections/00_abstract.tex
+% ============================================================
+
+\begin{abstract}
+Rhetorical questions are asked to persuade or to signal stance, not to seek
+information. Yao et al.~\cite{yao2026rhetorical} recently showed that rhetorical
+intent is linearly decodable from LLM representations, and---their central
+claim---that probes with similar AUROC can encode \emph{different} directions.
+We replicate both claims at reduced scale on the RQ dataset of 4,997
+Twitter questions: one decoder-only model (Qwen3-4B) instead of 32B/70B models,
+with the released probe code vendored and repaired. Following the published
+protocol (last-token representations, per-layer PCA-64, diffMean plus logistic
+and hinge probes), trained probes reach a test AUROC of 0.867 (95\% CI
+$[0.844, 0.890]$) at an intermediate layer, with diffMean lower at every layer,
+matching the original pattern. The alignment result replicates: logistic and
+hinge directions agree (mean cosine 0.922), while diffMean disagrees with both
+(mean cosine 0.52) despite comparable separability, and the top-20\% of ranked
+examples overlaps less than the bottom-20\% for every probe pair. Mean pooling,
+which the original found unhelpful, is a clear loss here. Because a linear probe
+establishes decodability rather than model behaviour, we additionally report
+controls: a shuffled-label negative control read against random directions, a
+length proxy, a PCA-fitting variant, and seed stability. All numbers trace to
+committed artifacts, and the pipeline is covered by 77 tests.
+
+\keywords{Rhetorical questions \and Linear probing \and Large language models \and
+Representations \and Replication.}
+\end{abstract}
