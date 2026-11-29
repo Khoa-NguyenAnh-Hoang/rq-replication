@@ -83,23 +83,43 @@ Tài liệu này là **hướng dẫn dựng slide**, không phải slide. Bạn
 - Mô hình: Qwen3-4B (fp16) — thay cho Qwen3-32B / Llama-3.3-70B
 - Dữ liệu: chỉ RQ (bỏ transfer SRAQ) — formulation `question_with_context`
 - Biểu diễn: 37 tầng × 2,560 chiều; last-token + mean-token; PCA-64 mỗi tầng
-- 3 probe × 2 kiểu fit PCA (all / train) × 2 pooling = mọi tổ hợp chính đã chạy
+- 3 probe × 2 kiểu fit PCA (toàn bộ dữ liệu / riêng tập train — kiểm tra rò rỉ) × 2 pooling = mọi tổ hợp chính đã chạy
 - Hyperparameters: dùng mặc định của `train.py` gốc + kiểm tra độ nhạy lr
 
 **Ảnh/bảng:** có thể chụp bảng `tab_design` trong `report/paper/tables/`.
 
-**Kịch bản:** "Mình giữ nguyên từng bước của quy trình gốc, chỉ hạ mô hình xuống 4B để chạy được trên Colab T4 miễn phí. Bộ dữ liệu giữ nguyên file gốc, kiểm tra checksum trước mỗi lần chạy. Mỗi tầng nén bằng PCA-64 — bài báo gốc có phụ lục chứng minh điều này gần như không mất thông tin. Với probe, mình dùng nguyên code gốc đã bán (vendored) nhưng sửa 5 lỗi, trong đó có lỗi làm code gốc crash ngay trên dữ liệu gốc của chính nó."
+**Kịch bản:** "Mình giữ nguyên từng bước của quy trình gốc, chỉ hạ mô hình xuống 4B để chạy được trên Colab T4 miễn phí. Bộ dữ liệu giữ nguyên file gốc, kiểm tra checksum trước mỗi lần chạy. Mỗi tầng nén bằng PCA-64 — bài báo gốc có phụ lục chứng minh điều này gần như không mất thông tin. Với probe, mình tái sử dụng nguyên code gốc nhưng sửa 5 lỗi, trong đó có lỗi làm code gốc crash ngay trên dữ liệu gốc của chính nó."
 
 ## Slide 6 — Pipeline
 
 **Trên slide:**
-- Sơ đồ 7 bước: validate → extract (T4) → PCA → train → evaluate → analyze → robustness
-- Ghi chú: chỉ bước extract cần GPU; còn lại chạy CPUlocal ~40 phút
-- Mọi artifact có metadata: seed, fit PCA, hash dữ liệu
+- Sơ đồ 7 bước: kiểm tra dữ liệu → trích xuất vector ẩn (GPU T4) → nén PCA → huấn luyện probe → đánh giá AUROC → đo độ thẳng hàng → phân tích lỗi
+- Ghi chú: chỉ bước trích xuất cần GPU; còn lại chạy CPU nội bộ ~40 phút
+- Mỗi bước ghi đủ thông tin: seed, kiểu fit PCA, hash dữ liệu
 
-**Ảnh/bảng:** bạn tự vẽ sơ đồ trong Canva: 7 hộp nối mũi tên, tô màu GPU khác CPU.
+**Ảnh/bảng:** dán prompt dưới đây vào ChatGPT hoặc Gemini, lấy ảnh về và đưa thẳng vào Canva:
 
-**Kịch bản:** "Toàn bộ pipeline gồm bảy bước. Bước cần GPU duy nhất là extract: đẩy 4,997 câu qua mô hình, lấy vector ẩn ở cả 37 tầng — mất khoảng 5–7 phút trên T4. Sau đó mọi bước đều chạy CPU: PCA nén từng tầng xuống 64 chiều, train 3 probe × 37 tầng, đánh giá AUROC trên test, đo độ thẳng hàng giữa các probe, và chạy các phép kiểm soát. Mỗi artifact ghi đủ metadata — seed, kiểu fit PCA, hash dữ liệu — nên mỗi con số trong báo cáo đều truy được về nguồn."
+```text
+Hãy vẽ một sơ đồ quy trình (flowchart) nằm ngang gồm 7 hộp bo tròn nối bằng mũi
+tên từ trái sang phải, dùng cho slide thuyết trình nền trắng. Thứ tự 7 hộp:
+
+1. "Kiểm tra dữ liệu" — ghi chú nhỏ: 4,997 câu hỏi Twitter
+2. "Trích xuất vector ẩn" — NỀN XANH DƯƠNG ĐẬM, chữ trắng, nhãn nhỏ dưới hộp:
+   "GPU · Colab T4 · 5–7 phút"
+3. "Nén PCA-64 (từng tầng)" — nhãn nhỏ: "CPU"
+4. "Huấn luyện 3 probe × 37 tầng" — nhãn: "CPU"
+5. "Đánh giá AUROC trên test" — nhãn: "CPU · vài giây"
+6. "Đo độ thẳng hàng giữa probe" — nhãn: "CPU · ~2 phút"
+7. "Phân tích lỗi & kiểm soát nhiễu" — nhãn: "CPU"
+
+Phong cách: phẳng tối giản, không đổ bóng; riêng hộp 2 nền xanh dương đậm
+(#2563EB) chữ trắng để làm nổi bật bước duy nhất cần GPU, 6 hộp còn lại nền
+xám nhạt (#F1F5F9) chữ đen; mũi tên xám đậm; tiêu đề phía trên: "Pipeline tái
+lập — chỉ 1/7 bước cần GPU"; mọi chữ ≥ 14pt. Xuất PNG tỷ lệ 16:9; nếu không vẽ
+ảnh được, cho mình code SVG hoàn chỉnh để mở bằng trình duyệt rồi chụp màn hình.
+```
+
+**Kịch bản:** "Toàn bộ pipeline gồm bảy bước. Bước cần GPU duy nhất là trích xuất vector ẩn: đẩy 4,997 câu qua mô hình, lấy vector ẩn ở cả 37 tầng — mất khoảng 5–7 phút trên T4. Sau đó mọi bước đều chạy CPU: PCA nén từng tầng xuống 64 chiều, huấn luyện 3 probe × 37 tầng, đánh giá AUROC trên test, đo độ thẳng hàng giữa các probe, và chạy các phép kiểm soát. Mỗi bước ghi đủ thông tin — seed, kiểu fit PCA, hash dữ liệu — nên mỗi con số trong báo cáo đều truy được về nguồn."
 
 ## Slide 7 — Ba probe và các phép đo
 
