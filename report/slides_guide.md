@@ -1,4 +1,4 @@
-# Kịch bản slide bảo vệ đồ án (15 phút, 15 slide) — Canva
+# Kịch bản slide bảo vệ đồ án (15 phút, 16 slide) — Canva
 
 Tài liệu này là **hướng dẫn dựng slide**, không phải slide. Bạn dựng trong Canva theo từng mục dưới đây: mỗi slide có tiêu đề, nội dung trên slide (tối đa 5 gạch đầu dòng), hình/bảng dùng sẵn, và kịch bản nói (~80 từ, nói khoảng 1 phút).
 
@@ -65,7 +65,27 @@ Tài liệu này là **hướng dẫn dựng slide**, không phải slide. Bạn
 
 **Kịch bản:** "Câu hỏi tu từ khác câu hỏi thường ở mục đích: người nói không cần câu trả lời, mà muốn thuyết phục hoặc bày tỏ thái độ. Bộ dữ liệu RQ gồm 4,997 câu hỏi Twitter do Zhuang và Riloff gắn nhãn, trong đó 2,332 câu tu từ. Mọi kết quả dưới đây đều chỉ tính trên 1,000 câu test mà mô hình chưa từng thấy — train và validation chỉ dùng để huấn luyện và dừng sớm. Điều này quan trọng vì kết quả không thể là học vẹt."
 
-## Slide 4 — Bài báo gốc và 3 câu hỏi nghiên cứu
+## Slide 4 — Tu từ hay tìm kiếm thông tin? (~40 giây)
+
+**Trên slide:** bảng 2 cột với ví dụ THẬT lấy từ tập train của bộ RQ (nguyên văn, chỉ bỏ @tài khoản và sửa khoảng trắng trước dấu câu):
+
+| Câu hỏi tu từ (nhãn 1) | Câu hỏi tìm kiếm thông tin (nhãn 0) |
+|---|---|
+| Tweet trước: "Started limiting my caffeine intake. I do not like it."<br>Hỏi: **"why do something so foolish?"** — để chê, không chờ trả lời (id 838) | Tweet trước: "Service has been restored. Have fun!"<br>Hỏi: **"what service was exactly restored?"** — người hỏi cần câu trả lời (id 466) |
+| Tweet trước: "Sometimes you just gotta run before you can walk"<br>Hỏi: **"in what circumstance is that a good philosophy?"** — để phản bác (id 718) | Tweet trước: "who's going to the game tomorrow"<br>Hỏi: **"what time is the game?"** — xin thông tin (id 827) |
+
+- Cùng hình thức (đều là câu hỏi WH trả lời một tweet trên Twitter), khác ở CHỨC NĂNG: có chờ câu trả lời hay không
+- Nghĩa tu từ phụ thuộc ngữ cảnh và ý định người nói (Yao et al., 2026, §1) → đầu vào của bài gốc và của đồ án: tweet trước + câu hỏi (`question_with_context`)
+- Nhãn do Zhuang và Riloff (2020) gắn sẵn: 1 = tu từ (2,332 câu), 0 = thông tin (2,665 câu) — đồ án không đổi nhãn nào
+
+**Ảnh/bảng:** bảng 2 cột ở trên (khung "So sánh" trong Canva); tô riêng 2 ô "Hỏi" để mắt nhìn đối chiếu ngay.
+
+**Kịch bản (~105 từ):**
+"Hai ví dụ thật trong bộ dữ liệu. Bên trái: người viết vừa bảo 'mình đang cắt cà phê, không thích một chút nào', rồi hỏi 'tại sao lại làm điều ngu ngốc vậy?' — không ai cần trả lời; câu hỏi để chê. Bên phải: tweet trước báo 'đã khôi phục dịch vụ', câu hỏi là 'khôi phục dịch vụ nào?' — người hỏi thật sự cần câu trả lời. Hai loại này giống nhau về hình thức, khác nhau về chức năng: có chờ câu trả lời hay không. Và để phân biệt, thường phải đọc ngữ cảnh — nên đầu vào của bài gốc và của đồ án là tweet trước cộng câu hỏi."
+
+**Nếu bị hỏi "có câu khó không?":** id 1979 — tweet trước "Matthew McConnaughy talking silently is not a commercial, Lincoln." → hỏi "how does one talk silently?" được gắn nhãn TU FROM. Câu này không có câu trả lời theo nghĩa đen: nhãn dựa trên chức năng trong ngữ cảnh, không phải dạng câu.
+
+## Slide 5 — Bài báo gốc và 3 câu hỏi nghiên cứu
 
 **Trên slide:**
 - RQ1: tín hiệu "tu từ" xuất hiện ở tầng nào của mô hình?
@@ -77,7 +97,7 @@ Tài liệu này là **hướng dẫn dựng slide**, không phải slide. Bạn
 
 **Kịch bản:** "Bài báo gốc đặt ba câu hỏi. Một: tín hiệu tu từ nằm ở tầng nào? Hai: probe có huấn luyện có tốt hơn hướng diffMean tính bằng hiệu hai trung bình lớp không? Ba — câu hay nhất — hai probe có điểm AUROC gần như nhau có thực sự tìm ra cùng một hướng trong không gian biểu diễn? Câu trả lời gốc là KHÔNG: logistic và hinge trùng nhau gần hoàn toàn, còn diffMean chỉ trùng một nửa. Đây là phân biệt giữa 'phân tách được' và 'cùng một biểu diễn' — phần mình kiểm tra kỹ nhất."
 
-## Slide 5 — Thiết kế tái lập
+## Slide 6 — Thiết kế tái lập
 
 **Trên slide:**
 - Mô hình: Qwen3-4B (fp16) — thay cho Qwen3-32B / Llama-3.3-70B
@@ -90,7 +110,7 @@ Tài liệu này là **hướng dẫn dựng slide**, không phải slide. Bạn
 
 **Kịch bản:** "Mình giữ nguyên từng bước của quy trình gốc, chỉ hạ mô hình xuống 4B để chạy được trên Colab T4 miễn phí. Bộ dữ liệu giữ nguyên file gốc, kiểm tra checksum trước mỗi lần chạy. Mỗi tầng nén bằng PCA-64 — bài báo gốc có phụ lục chứng minh điều này gần như không mất thông tin. Với probe, mình tái sử dụng nguyên code gốc nhưng sửa 5 lỗi, trong đó có lỗi làm code gốc crash ngay trên dữ liệu gốc của chính nó."
 
-## Slide 6 — Pipeline
+## Slide 7 — Pipeline
 
 **Trên slide:**
 - Sơ đồ 7 bước: kiểm tra dữ liệu → trích xuất vector ẩn (GPU T4) → nén PCA → huấn luyện probe → đánh giá AUROC → đo độ thẳng hàng → phân tích lỗi
@@ -121,7 +141,7 @@ lập — chỉ 1/7 bước cần GPU"; mọi chữ ≥ 14pt. Xuất PNG tỷ l�
 
 **Kịch bản:** "Toàn bộ pipeline gồm bảy bước. Bước cần GPU duy nhất là trích xuất vector ẩn: đẩy 4,997 câu qua mô hình, lấy vector ẩn ở cả 37 tầng — mất khoảng 5–7 phút trên T4. Sau đó mọi bước đều chạy CPU: PCA nén từng tầng xuống 64 chiều, huấn luyện 3 probe × 37 tầng, đánh giá AUROC trên test, đo độ thẳng hàng giữa các probe, và chạy các phép kiểm soát. Mỗi bước ghi đủ thông tin — seed, kiểu fit PCA, hash dữ liệu — nên mỗi con số trong báo cáo đều truy được về nguồn."
 
-## Slide 7 — Ba probe và các phép đo
+## Slide 8 — Ba probe và các phép đo
 
 **Trên slide:**
 - diffMean: hiệu trung bình hai lớp (không huấn luyện)
@@ -133,7 +153,7 @@ lập — chỉ 1/7 bước cần GPU"; mọi chữ ≥ 14pt. Xuất PNG tỷ l�
 
 **Kịch bản:** "Ba probe giống hệt bài báo gốc. diffMean là hướng hiệu giữa trung bình hai lớp — không cần huấn luyện. Logistic và hinge là hai mô hình tuyến tính không bias, huấn luyện chỉ trên train, dừng sớm theo validation. Ba phép đo sự đồng thuận: cosine giữa hai hướng probe, Spearman giữa hai bảng điểm, và Jaccard giữa 20% xếp cao nhất/thấp nhất. Mọi khoảng tin cậy là dạng phân tích Hanley–McNeil. Lưu ý quan trọng: test chỉ được chạm một lần mỗi cặp probe–tầng, không bao giờ feed ngược."
 
-## Slide 8 — RQ1: AUROC theo tầng
+## Slide 9 — RQ1: AUROC theo tầng
 
 **Trên slide:**
 - Tín hiệu có sớm: tầng 0 đã 0.63–0.64
@@ -145,7 +165,7 @@ lập — chỉ 1/7 bước cần GPU"; mọi chữ ≥ 14pt. Xuất PNG tỷ l�
 
 **Kịch bản:** "Đây là kết quả chính. Nhìn hình: AUROC đã trên 0.63 ngay từ tầng embedding, tăng nhanh qua các tầng đầu, rồi ổn định ở giữa mô hình. Trung bình vùng giữa, logistic và hinge đạt 0.825, đỉnh 0.867 ở tầng 28 — nằm trong khoảng tin cậy 95% vẽ bằng dải mờ. diffMean thấp hơn ở mọi tầng, đỉnh chỉ 0.799. Hình dạng này đúng như bài báo gốc ở mô hình 32B và 70B — kết luận thứ nhất của gốc tái lập thành công ở 4B, với giá trị thấp hơn một chút."
 
-## Slide 9 — RQ2: so sánh probe
+## Slide 10 — RQ2: so sánh probe
 
 **Trên slide:**
 - trained > diffMean ở MỌI tầng
@@ -157,7 +177,7 @@ lập — chỉ 1/7 bước cần GPU"; mọi chữ ≥ 14pt. Xuất PNG tỷ l�
 
 **Kịch bản:** "So sánh ba probe: hai probe có huấn luyện thắng diffMean ở mọi tầng. Tại tầng đỉnh, hai khoảng tin cậy không giao nhau — 0.867 so với 0.799 — nên khác biệt này thật, không phải nhiễu. logistic và hinge gần như trùng nhau, đúng như gốc. Điểm khác với gốc: khoảng cách trained-vs-diffMean của mình hẹp hơn (0.054 so với khoảng 0.1–0.2 trong hình gốc). Mình không kết luận gì từ điểm này ngoài ghi nhận: ở mô hình 4B, hướng không cần huấn luyện tương đối mạnh hơn."
 
-## Slide 10 — RQ3: alignment (kết quả chính)
+## Slide 11 — RQ3: alignment (kết quả chính)
 
 **Trên slide:**
 - logistic + hinge: cosine trung bình 0.922 → gần như MỘT hướng
@@ -170,7 +190,7 @@ lập — chỉ 1/7 bước cần GPU"; mọi chữ ≥ 14pt. Xuất PNG tỷ l�
 
 **Kịch bản:** "Đây là kết quả hay nhất. Hai probe có AUROC gần bằng nhau, nhưng nhìn vào hướng của chúng: logistic và hinge trùng nhau với cosine 0.92 — thực chất là một hướng. diffMean chỉ trùng 0.52 với cả hai, dù tại tầng đỉnh của nó nó cũng phân tách được 0.80. Rồi nhìn xếp hạng: 20% câu 'tu từ nhất' theo hai probe chỉ chồng lấn 0.30–0.53, trong khi 20% câu 'thông tin nhất' chồng lấn nhiều hơn, ở 29–33 trên 37 tầng. Nghĩa là: câu thông tin được nhận diện nhất quán, câu tu từ thì không — đúng kết luận 'không phải một hướng duy nhất' của bài báo gốc."
 
-## Slide 11 — Mean pooling thua last-token
+## Slide 12 — Mean pooling thua last-token
 
 **Trên slide:**
 - Trung bình tầng: 0.825 → 0.582 (logistic); 0.771 → 0.589 (diffmean)
@@ -182,7 +202,7 @@ lập — chỉ 1/7 bước cần GPU"; mọi chữ ≥ 14pt. Xuất PNG tỷ l�
 
 **Kịch bản:** "Bài báo gốc nói mean pooling không có lợi thế. Ở 4B, kết quả mạnh hơn nhiều: nó là mất mát rõ rệt. Trung bình vùng giữa giảm từ 0.825 xuống 0.582 với logistic; có tầng xuống dưới 0.5. Mình đã loại một nghi ngờ hiển nhiên: không phải do nén PCA làm hỏng không gian, vì không gian mean-token giữ tới 96.8% phương sai — gần như không mất gì khi nén. Và kết luận alignment vẫn đúng trong không gian này. Giải thích hợp lý: tín hiệu tu từ tập trung ở token cuối, gộp trung bình làm loãng nó đi."
 
-## Slide 12 — Robustness: kiểm soát nhiễu
+## Slide 13 — Robustness: kiểm soát nhiễu
 
 **Trên slide:**
 - Negative control: train nhãn xáo trộn → AUROC 0.29–0.69 (mean 0.556)
@@ -194,7 +214,7 @@ lập — chỉ 1/7 bước cần GPU"; mọi chữ ≥ 14pt. Xuất PNG tỷ l�
 
 **Kịch bản:** "Phần kiểm soát. Một: huấn luyện logistic trên nhãn xáo trộn thì không đạt 0.5 như tưởng — nó dao động 0.29 đến 0.69. Lý do thú vị: trong không gian 64 chiều này, một hướng ngẫu nhiên bất kỳ cũng phân tách được test đến ±0.2 — mình đo trên 500 hướng ngẫu nhiên mỗi tầng. Probe thật vượt phân vị 97.5% của hướng ngẫu nhiên ở 36 trên 37 tầng. Hai: liệu probe chỉ học độ dài? Độ dài một mình chỉ đạt 0.576, còn AUROC của probe trong từng nhóm độ dài gần như phẳng. Cả hai kiểm soát đều qua."
 
-## Slide 13 — Seed stability và lời cảnh báo
+## Slide 14 — Seed stability và lời cảnh báo
 
 **Trên slide:**
 - Chạy lại toàn bộ với seed 42 / 1 / 2
@@ -206,7 +226,7 @@ lập — chỉ 1/7 bước cần GPU"; mọi chữ ≥ 14pt. Xuất PNG tỷ l�
 
 **Kịch bản:** "Kiểm soát cuối cùng là phần trung thực nhất. Mình huấn luyện lại toàn bộ 37 tầng với ba giá trị ngẫu nhiên khác nhau. Trung bình vùng giữa gần như không đổi: 0.825, 0.820, 0.798 — kết luận theo vùng chắc chắn. Nhưng nhìn từng tầng riêng lẻ: có tầng mà ba seed cho 0.84, 0.83 và 0.61 — độ lệch chuẩn 0.133, lớn hơn cả khoảng tin cậy 0.056. Bài học phương pháp: khoảng tin cậy Hanley–McNeil chỉ đo nhiễu lấy mẫu, không đo nhiễu huấn luyện. Vì vậy mọi kết luận của đồ án đều nói theo vùng tầng, không theo tầng đơn."
 
-## Slide 14 — Khác biệt với gốc & hạn chế
+## Slide 15 — Khác biệt với gốc & hạn chế
 
 **Trên slide:**
 - Giá trị tuyệt đối không so sánh được: 4B vs 32B/70B — chỉ so HÌNH DẠNG
@@ -218,7 +238,7 @@ lập — chỉ 1/7 bước cần GPU"; mọi chữ ≥ 14pt. Xuất PNG tỷ l�
 
 **Kịch bản:** "Vài điểm khác với gốc cần nói thẳng. Một, mình không so số tuyệt đối với 32B — chỉ so hình dạng và thứ tự. Hai, phát hiện thêm của đồ án: code gốc fit PCA trên cả dòng test, mâu thuẫn với phụ lục của chính bài báo; mình chạy cả hai biến thể, và may mắn là trung bình vùng tầng chỉ lệch dưới 0.015 — dù có những tầng đơn lẻ lệch tới 0.2. Hạn chế rõ ràng nhất: một mô hình, một dataset. Và giới hạn vào bản thân phép probe: nó chứng minh thông tin nằm trong vector, không chứng minh mô hình có dùng nó."
 
-## Slide 15 — Kết luận
+## Slide 16 — Kết luận
 
 **Trên slide:**
 - ✔ RQ1: tín hiệu tu từ giải mã được ở 4B — cùng hình dạng tầng như gốc
@@ -236,9 +256,9 @@ lập — chỉ 1/7 bước cần GPU"; mọi chữ ≥ 14pt. Xuất PNG tỷ l�
 ## Checklist trước khi dựng
 
 1. [ ] Chạy `uv run python scripts/make_report_assets.py` và lấy số từ `report/assets/numbers.json` (đừng chép số từ file này nếu đã chạy lại pipeline).
-2. [ ] Dựng 15 slide theo thứ tự trên; mỗi slide ≤ 5 gạch đầu dòng, cỡ chữ ≥ 24.
+2. [ ] Dựng 16 slide theo thứ tự trên; mỗi slide ≤ 5 gạch đầu dòng, cỡ chữ ≥ 24.
 3. [ ] Ba hình trong `report/paper/figures/` — tải lên Canva nguyên bản PNG (150 dpi, nền trắng).
 4. [ ] Mỗi slide số: ghi nguồn nhỏ ở góc (vd. "tab_auroc, L28").
-5. [ ] Tập nói với đồng hồ: 15 slide × ~55 giây + 2 phút dự phòng = 15 phút. Slide 10 và 13 là hai slide dài nhất — bớt chỗ khác nếu thiếu giờ.
+5. [ ] Tập nói với đồng hồ: 16 slide — slide 2 (mục lục) nói trong 20 giây, slide 4 trong 40 giây, các slide còn lại ~55 giây, cộng 2 phút dự phòng ≈ 15 phút. Slide 11 và 14 là hai slide dài nhất — bớt chỗ khác nếu thiếu giờ.
 6. [ ] Chuẩn bị trước câu trả lời cho 3 câu hỏi dễ bị hỏi: (a) "Sao không chạy 32B?" — T4 16GB không đủ; bài báo gốc có phụ lục xác nhận xu hướng giữ nguyên ở mô hình nhỏ; (b) "PCA fit trên cả test có phải leakage?" — có, nên mình chạy thêm biến thể fit-train; kết luận vùng tầng không đổi; (c) "Probe tìm ra hướng = mô hình dùng hướng đó?" — không, đó là giới hạn T1, bài gốc cũng dừng ở đó.
 7. [ ] Biên dịch file LaTeX trên Overleaf trước (báo cáo phải khớp số với slide).
