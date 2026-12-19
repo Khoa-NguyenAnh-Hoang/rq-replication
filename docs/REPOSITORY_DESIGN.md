@@ -16,10 +16,11 @@ Why not a full rewrite of everything: the upstream probe math (diffMean, logisti
 ```text
 rq-replication/
 ├── configs/
-│   └── experiment.yaml            # single source of experiment truth (schema §5)
+│   ├── experiment.yaml            # single source of experiment truth (schema §5)
+│   └── sraq.yaml                  # Tier 3: same settings, SRAQ dataset block
 ├── data/
 │   ├── raw/RQ.csv                 # verbatim copy of upstream data/RQ.csv
-│   └── raw/sraq/                  # optional Tier 3 (from Abby-OGV/sraq, JSONL)
+│   └── raw/sraq/                  # Tier 3 SRAQ: SRAQ_paragraph.csv + _source/ (scripts/prepare_sraq.py)
 ├── src/rq_probe/
 │   ├── config.py                  # YAML → dataclasses; defaults from audit
 │   ├── data.py                    # CSV load, split mapping (dev→validation), validation
@@ -34,6 +35,7 @@ rq-replication/
 │   └── cli.py                     # `rq-probe validate|extract|pca|train|evaluate|analyze`
 ├── scripts/                       # thin argparse wrappers over cli.py (Colab entry points);
 │                                  #   also make_report_assets.py (Phase 9 report asset generator)
+│                                  #   and prepare_sraq.py (Tier 3 SRAQ → RQ-schema CSV)
 ├── tests/                         # pytest, CPU-only, synthetic fixtures
 ├── notebooks/                     # exploratory only; all paper logic lives in src/
 ├── report/                        # report.md skeleton (Phase 9) + gitignored assets/

@@ -20,6 +20,7 @@ Windows, so pick one:
   clone + locked env + checksum-verified data + smoke test + pilot + full extraction +
   artifact validation + optional Drive save, in 8 cells. Compatibility with Colab's
   2026-09-16 image (Python 3.13.15, Ubuntu 24.04) is verified in its first cell.
+  `DATASET` in cell 1 selects RQ (default) or SRAQ (Tier 3).
   This is the recommended path for one-off T4 sessions; the CLI (below) is nicer for
   repeated/automated runs.
 

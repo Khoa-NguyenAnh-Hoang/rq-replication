@@ -17,7 +17,16 @@ Verified statistics (computed from the shipped CSV, 2026-11-01; canonical sha256
 
 Matches paper §3.1 p.156 ("4,997 instances, 2,332 rhetorical, 3,200/797/1,000"). Columns: `context, question, label, dataset, id, question_with_context, binary_label`. Verified invariants: `label` ≡ `binary_label`; `id` = 0…4996 sequential = row order; no empty `question_with_context`. Text formulation: `question_with_context` (prior tweet + target question concatenated), paper main setting. Mean length 38.9 Llama-3.3-70B tokens (paper; Qwen3 tokenizer count to be reported at M3).
 
-**SRAQ** (Ikumariegbe et al., EMNLP 2025) — Tier 3 only. Legitimately available: [github.com/Abby-OGV/sraq](https://github.com/Abby-OGV/sraq), `data/{train,dev,test}.jsonl` (384/103/484 — matches paper), fields `paragraph` (paper's main formulation) and `full_turn`, license CC-BY-4.0. No scraping involved. Project must remain runnable without it.
+**SRAQ** (Ikumariegbe, Blanco & Riloff, EMNLP 2025) — Tier 3, opened 2026-12-19 (decision D10). Source: [github.com/Abby-OGV/sraq](https://github.com/Abby-OGV/sraq) at commit `ee076c2306ee78207a92c0ef118932f38f7891a1` (CC-BY-4.0), files `data/{train,dev,test}.jsonl`. Verified 2026-12-19 from the files themselves: they are **not** JSON lines but sequences of pretty-printed JSON objects with no separators; 384 / 103 / 484 records; label strings `rhetorical` / `informational`, 609 rhetorical of 971 (matches paper §3.1); no id field; sha256 `8b6924cd…`, `228300f7…`, `e6341cd8…` (full values in `scripts/prepare_sraq.py`). `scripts/prepare_sraq.py` downloads them at the pinned commit, checks the hashes and writes `data/raw/sraq/SRAQ_paragraph.csv` in the RQ schema: ids 0…970 in file order train → dev → test, `paragraph` as the text column (the paper's Paragraph formulation), rhetorical → 1 and informational → 0, splits from the file names (`dev` → validation). The CSV's sha256 is `f17b40d4f283ecae00e43dceb23e88ddae8dacb96e6465613eb7f707f7824642` (LF line endings, written explicitly; identical on Colab `[UNVERIFIED]` until the first run). Pipeline settings: `configs/sraq.yaml`, identical to `experiment.yaml` except the dataset block.
+
+| Split | Rows | Rhetorical (1) | Informational (0) |
+|---|---|---|---|
+| train | 384 | 228 | 156 |
+| dev (→ validation) | 103 | 62 | 41 |
+| test | 484 | 319 | 165 |
+| **total** | **971** | **609** | **362** |
+
+Properties of the published data, left untouched: `paragraph` averages 45.6 words (paper: 58.5 Llama-3.3-70B tokens; the longest is 377 words), 522 of 971 paragraphs begin with a `Person_X:` author prefix, 10 paragraphs appear in both train and test, and 15 are repeated inside test. `full_turn` is not used (66 of 971 rows exceed 512 words). The project still runs without SRAQ.
 
 **Data integrity checks (run before every stage, `rq-probe validate`):** schema; unique sequential ids; split mapping {dev,val,validation}→validation; label ∈ {0,1}; no missing text; per-split class distribution recorded; embeddings joined to labels **by id, never by assumed order**; truncation statistics (n > max_length) reported after tokenization.
 
@@ -114,7 +123,7 @@ A linear probe establishes **decodability**, not causal use. The paper itself se
 ## 10. Deviations from the paper (summary — full rationale in REPRODUCTION_DECISIONS.md)
 
 1. Model scale: Qwen3-4B (or 8B int8) instead of 32B/70B — hardware.
-2. Datasets: RQ only in Tiers 1–2 — SRAQ access/effort; Tier 3 adds it (it is publicly available, CC-BY-4.0).
+2. Datasets: RQ only in Tiers 1–2 — SRAQ access/effort; Tier 3 adds it (it is publicly available, CC-BY-4.0; opened 2026-12-19, D10 — Paragraph formulation only).
 3. max_length=512 truncation added (upstream: none).
 4. PCA fit-split variant added (paper-protocol run kept as primary).
 5. Transfer evaluation restricted to test split (correcting upstream notebook state toward the paper's stated protocol).

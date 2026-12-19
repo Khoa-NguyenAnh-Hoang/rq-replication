@@ -2,7 +2,7 @@
 
 Working guide for coding agents in this repository. Read it before changing anything.
 
-**What this repo is:** a partial replication of "Rhetorical Questions in LLM Representations: A Linear Probing Study" (Yao et al., ACL 2026) at reduced scale: Qwen3-4B, the RQ dataset, one free Colab T4 for the GPU step. It is a DS310 course project. Every result is a *partial replication at reduced scale*.
+**What this repo is:** a partial replication of "Rhetorical Questions in LLM Representations: A Linear Probing Study" (Yao et al., ACL 2026) at reduced scale: Qwen3-4B, the RQ dataset, one free Colab T4 for the GPU step. A second dataset, SRAQ (Tier 3), is being added: only its preparation step is done; the rest is pending in `docs/HANDOFF.md` §2.2. It is a DS310 course project. Every result is a *partial replication at reduced scale*.
 
 ## Read first, in this order
 
@@ -11,7 +11,7 @@ Working guide for coding agents in this repository. Read it before changing anyt
 3. `docs/MASTER_PLAN.md`: research goals and the audit of the upstream code.
 4. `docs/EXPERIMENT_PROTOCOL.md`: the scientific protocol, with the recorded real-data results in §6.
 5. `docs/IMPLEMENTATION_ROADMAP.md`: milestones M0–M10, test plan, drop rules.
-6. `docs/REPRODUCTION_DECISIONS.md`: decisions D1–D9 and what may and may not be claimed.
+6. `docs/REPRODUCTION_DECISIONS.md`: decisions D1–D10 and what may and may not be claimed.
 
 Also available: `docs/REPOSITORY_DESIGN.md` (layout, CLI, artifact naming), `docs/RISK_REGISTER.md`, `docs/COLAB_RUNBOOK.md`, `docs/REPRODUCTION_CHECKLIST.md` (the Phase 10 pass).
 
@@ -55,6 +55,8 @@ Commands in order. Each one takes `-c configs/experiment.yaml`, which is the def
 | Report tables and figures | `uv run python scripts/make_report_assets.py` | CPU | seconds |
 
 `docs/HANDOFF.md` §3.2 lists the exact sequence that produced the current results, including the flags for the other PCA fit and for mean pooling.
+
+SRAQ (Tier 3) runs through the same commands with `-c configs/sraq.yaml`. Its CSV is built by `uv run python scripts/prepare_sraq.py` (download at a pinned commit, sha256 check, conversion to the RQ schema), and the notebook's `DATASET` parameter selects it for the GPU step. `validate` needs `--text-column paragraph` for it. No command computes the cross-dataset transfer yet.
 
 ## If documents disagree
 

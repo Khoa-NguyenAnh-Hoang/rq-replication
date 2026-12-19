@@ -86,7 +86,7 @@ def run_robustness(
     splits = list(obj["splits"])
     masks = split_masks(splits)
 
-    dataset = load_dataset(cfg.dataset.file)
+    dataset = load_dataset(cfg.dataset.file, text_column=cfg.dataset.text_column)
     if dataset.n_rows != N:
         raise RobustnessError(f"CSV rows ({dataset.n_rows}) != artifact rows ({N})")
     texts = dataset.texts

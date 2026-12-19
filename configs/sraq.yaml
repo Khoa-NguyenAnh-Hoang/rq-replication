@@ -1,0 +1,36 @@
+# SRAQ configuration (Tier 3) — every setting is the one in experiment.yaml;
+# only the dataset block differs. The CSV is built by scripts/prepare_sraq.py
+# (SRAQ is CC-BY-4.0, github.com/Abby-OGV/sraq; see docs/EXPERIMENT_PROTOCOL.md §1).
+experiment:
+  name: sraq_replication
+  seed: 42
+
+dataset:
+  name: SRAQ
+  file: data/raw/sraq/SRAQ_paragraph.csv
+  text_column: paragraph  # the paper's Paragraph formulation (SRAQ §3.1)
+
+model:
+  checkpoint: Qwen/Qwen3-4B
+  revision: 1cfa9a7208912126459214e8b04321603b3df60c  # verified stable 2026-11-01..04; printed by the Colab smoke test
+  dtype: float16          # T4 has no bf16; upstream "auto" would load bf16 there
+  device: auto
+
+representation:
+  pooling: last_token
+  batch_size: 16
+  max_length: 512
+  shard_every: 500        # partial-checkpoint frequency (resume support)
+
+pca:
+  n_components: 64        # paper §3.2 / Fig. 1
+  fit_split: all          # 'all' = published protocol; 'train' = leakage-controlled variant
+
+probes: [diffmean, logistic, hinge]
+probe_hparams:            # upstream train.py defaults (REPRODUCTION_DECISIONS D4)
+  lr: 0.1
+  weight_decay: 0.0
+  batch_size: 256
+  max_epochs: 1000
+  patience: 20
+  early_stopping_metric: dev_loss

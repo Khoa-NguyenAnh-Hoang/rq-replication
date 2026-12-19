@@ -14,6 +14,7 @@ outputs/
 
 # Upstream-licensed dataset (no LICENSE file in rq-representation-probing) —
 # download from https://github.com/ruyi101/rq-representation-probing into data/raw/
+# SRAQ (CC-BY-4.0) is regenerated under data/raw/sraq/ by scripts/prepare_sraq.py
 data/raw/
 
 # Generated report assets (regenerate: scripts/make_report_assets.py)

@@ -25,7 +25,7 @@ import torch
 from .config import Config
 from .extraction import artifact_path
 from .metrics import auroc, auroc_hanley_mcneil
-from .plotting import fig1_auroc
+from .plotting import fig1_auroc, figure_title
 from .probes.trainable import probe_artifact_path, train_layer
 
 METRICS_DIR = Path("outputs/metrics")
@@ -187,7 +187,11 @@ def run_evaluate(
     jsonl_path = METRICS_DIR / f"auroc_{pca_path.stem}.jsonl"
     _write_jsonl(jsonl_path, records)
     _write_table(METRICS_DIR / f"auroc_table_{pca_path.stem}.md", records, probes)
-    fig = fig1_auroc(jsonl_path, Path("outputs/figures") / f"fig1_auroc_{pca_path.stem}.png")
+    fig = fig1_auroc(
+        jsonl_path,
+        Path("outputs/figures") / f"fig1_auroc_{pca_path.stem}.png",
+        title=figure_title(cfg, X.shape[2], "auroc"),
+    )
     log(f"saved {len(records)} records to {jsonl_path}")
     log(f"saved AUROC table to {METRICS_DIR / f'auroc_table_{pca_path.stem}.md'}")
     log(f"saved figure to {fig}")

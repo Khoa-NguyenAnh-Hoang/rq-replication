@@ -27,7 +27,7 @@ import torch
 from .config import Config
 from .evaluate import resolve_pca, split_masks
 from .metrics import auroc, spearman_bootstrap, top_bottom_jaccard
-from .plotting import fig2_alignment
+from .plotting import fig2_alignment, figure_title
 from .probes.trainable import probe_artifact_path
 
 PROBE_PAIRS = (("logistic", "hinge"), ("logistic", "diffmean"), ("hinge", "diffmean"))
@@ -157,7 +157,11 @@ def run_analyze(
     jsonl_path = Path("outputs/metrics") / f"alignment_{pca_path.stem}.jsonl"
     _write_jsonl(jsonl_path, records)
     _write_alignment_table(jsonl_path, pairs)
-    fig = fig2_alignment(jsonl_path, Path("outputs/figures") / f"fig2_alignment_{pca_path.stem}.png")
+    fig = fig2_alignment(
+        jsonl_path,
+        Path("outputs/figures") / f"fig2_alignment_{pca_path.stem}.png",
+        title=figure_title(cfg, K, "alignment"),
+    )
 
     pair_recs = [r for r in records if "pair" in r]
     for a, b in pairs:

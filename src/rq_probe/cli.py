@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 import sys
 
-from .data import DataValidationError, load_dataset
+from .data import DataValidationError, TEXT_COLUMN, load_dataset
 
 
 def _layers_arg(text: str) -> list[int]:
@@ -21,6 +21,7 @@ def main(argv: list[str] | None = None) -> int:
 
     p_val = sub.add_parser("validate", help="validate a dataset CSV and print statistics")
     p_val.add_argument("--file", default="data/raw/RQ.csv")
+    p_val.add_argument("--text-column", default=TEXT_COLUMN, help="column holding the model input (SRAQ: paragraph)")
 
     p_ext = sub.add_parser("extract", help="extract per-layer hidden-state representations (GPU)")
     p_ext.add_argument("-c", "--config", default="configs/experiment.yaml")
@@ -75,7 +76,7 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "validate":
         try:
-            ds = load_dataset(args.file)
+            ds = load_dataset(args.file, text_column=args.text_column)
         except DataValidationError as exc:
             print(f"VALIDATION FAILED: {exc}", file=sys.stderr)
             return 1

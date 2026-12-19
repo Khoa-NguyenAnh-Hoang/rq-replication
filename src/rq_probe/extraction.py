@@ -124,7 +124,7 @@ def run_extraction(
     partial_path = out_path.with_suffix(".partial.pt")
     out_path.parent.mkdir(parents=True, exist_ok=True)
 
-    dataset = load_dataset(cfg.dataset.file)
+    dataset = load_dataset(cfg.dataset.file, text_column=cfg.dataset.text_column)
     texts = dataset.texts if max_examples is None else dataset.texts[:max_examples]
     n_total = len(texts)
     fingerprint = {

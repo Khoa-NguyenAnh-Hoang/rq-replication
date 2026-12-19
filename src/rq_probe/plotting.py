@@ -28,6 +28,18 @@ def read_auroc_jsonl(path: str | Path) -> list[dict]:
         return [json.loads(line) for line in f if line.strip()]
 
 
+def figure_title(cfg, n_components: int, panel: str) -> str:
+    """Title naming the dataset, model and PCA size behind an artifact.
+
+    `panel` is "auroc" (fig1) or "alignment" (fig2).
+    """
+    model_short = cfg.model.checkpoint.split("/")[-1]
+    scope = f"{cfg.dataset.name}, {model_short}, PCA-{n_components}"
+    if panel == "auroc":
+        return f"Layer-wise rhetorical-question decodability ({scope})"
+    return f"Probe direction alignment across layers ({scope})"
+
+
 def fig1_auroc(jsonl_path: str | Path, out_path: str | Path, title: str | None = None) -> Path:
     """Layer-wise test AUROC per probe with Hanley–McNeil 95% CI bands."""
     records = [r for r in read_auroc_jsonl(jsonl_path) if "auroc_test" in r]

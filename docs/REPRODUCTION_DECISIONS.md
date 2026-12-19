@@ -16,6 +16,8 @@ Every deviation from the original paper, with justification and its effect on wh
 
 ## D2. Datasets: RQ only (Tiers 1–2); SRAQ optional Tier 3
 
+*(Tier 3 was opened on 2026-12-19; see D10. The text below is the original decision.)*
+
 **Why:** RQ ships in the upstream repo with splits matching the paper exactly (verified 3,200/797/1,000; 2,332 rhetorical). SRAQ is *not* in the upstream repo; a legitimate copy exists ([Abby-OGV/sraq](https://github.com/Abby-OGV/sraq), CC-BY-4.0, 384/103/484 JSONL matching paper §3.1) — so Tier 3 transfer needs no scraping, but costs a second full extraction + new PCA spaces.
 
 **Effect:** Tiers 1–2 support all within-dataset claims (RQ1, RQ2, within-dataset RQ3). Cross-dataset claims (Figs. 3–4) are only made if Tier 3 runs. The "rhetoric is not a single direction" conclusion is *weakened but not invalidated* by within-dataset evidence alone, because the paper's within-dataset alignment analysis (Fig. 2) already shows the dissociation.
@@ -72,3 +74,13 @@ Every deviation from the original paper, with justification and its effect on wh
 6. **BOS/EOS** — resolved: Qwen3 adds no special tokens by default; mean pooling matches upstream exactly.
 7. **Peak VRAM** — not captured in the first run (the notebook measured its own process instead of the extractor subprocess — fixed: the extractor now logs peak VRAM itself; est. < 9 GB from 8.1 GB weights + batch-16 activations).
 8. **Map-back sanity (REPOSITORY_DESIGN §7 open point)** — resolved (2026-11-07, Phase 7a): the App. B closed form (w_x = Cᵀw_z, b_x = −µ·w_x) reproduces PCA-space AUROC in original space exactly (max |Δ| = 0.00000 over 3 probes × 37 layers, real data).
+
+## D10. Tier 3 opened: SRAQ in-dataset and cross-dataset transfer (2026-12-19)
+
+**Why:** the feedback after the progress report asked for the paper's second dataset to be replicated alongside RQ. D2 had left SRAQ as an optional Tier 3 extension; the owner chose to run it. This replaces the "out of scope" status that `docs/HANDOFF.md` used to record for SRAQ. D2's reasoning and D5 (test-split discipline for transfer, Jaccard frac 0.2) are unchanged.
+
+**Scope:** the SRAQ *Paragraph* formulation only (the paper's main setting), last-token pooling, PCA fitted on all rows, the same model, hyperparameters and seed as RQ. In-dataset: the same pipeline as RQ (layer-wise AUROC, probe comparison, alignment, robustness). Cross-dataset: both directions, RQ → SRAQ and SRAQ → RQ, under the transfer protocol of PROTOCOL §7 #6. Still excluded: the `Full_turn` formulation (App. G; 66 of 971 rows exceed 512 words), the qualitative Table 1 (§7) and the Grassmann analysis (App. C).
+
+**Status:** step A is done — data preparation (`scripts/prepare_sraq.py`), `configs/sraq.yaml`, the notebook's `DATASET` option, and a fix for the loader ignoring the configured text column. Pending: the T4 extraction, the CPU pipeline on SRAQ, the transfer command, and the report and slide updates.
+
+**Effect on claims:** adds within-dataset results on a second domain (Reddit) and a transfer result at 4B scale. A transfer score is leakage-free for the target dataset by construction, because nothing is fitted on target rows. SRAQ is small (384 train / 103 validation / 484 test), so its probes are noisier than RQ's: conclusions are stated per layer band and across three seeds, as for RQ. D8 item (3) still holds until the transfer has run. No causal claim.

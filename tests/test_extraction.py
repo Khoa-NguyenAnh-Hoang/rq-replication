@@ -257,3 +257,28 @@ def test_pilot_artifact_has_distinct_name():
     assert artifact_path(cfg, max_examples=200).name == (
         "RQ_question_with_context_Qwen3-4B_last_token_pilot200.pt"
     )
+
+
+def test_text_column_comes_from_the_config(tmp_path, monkeypatch, tiny_model):
+    # SRAQ's model input lives in a column named `paragraph`; the loader must not assume RQ's
+    monkeypatch.chdir(tmp_path)
+    path = Path("data/raw/SRAQ_paragraph.csv")
+    path.parent.mkdir(parents=True)
+    with open(path, "w", newline="", encoding="utf-8") as f:
+        columns = ["paragraph" if c == "question_with_context" else c for c in COLUMNS]
+        writer = csv.DictWriter(f, fieldnames=columns)
+        writer.writeheader()
+        for i, (text, label) in enumerate(zip(TEXTS, LABELS)):
+            writer.writerow(
+                {
+                    "context": f"c{i}", "question": f"q{i}?", "label": str(label),
+                    "dataset": "train" if i < 4 else ("dev" if i == 4 else "test"),
+                    "id": str(i), "paragraph": text, "binary_label": str(label),
+                }
+            )
+
+    cfg = make_cfg()
+    cfg.dataset.name, cfg.dataset.file, cfg.dataset.text_column = "SRAQ", str(path), "paragraph"
+    out = run_extraction(cfg, tokenizer=StubTokenizer(), model=tiny_model, log=lambda *_: None)
+    assert out.name == "SRAQ_paragraph_Qwen3-4B_last_token.pt"
+    assert torch.load(out, weights_only=False)["meta"]["text_column"] == "paragraph"

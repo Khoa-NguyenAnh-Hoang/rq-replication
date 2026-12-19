@@ -71,6 +71,24 @@ def test_agreement():
 
 # ---------- end to end ----------
 
+def test_robustness_reads_the_configured_text_column(workspace):
+    # SRAQ's model input lives in `paragraph`: texts are joined through the configured column
+    with open("data/raw/RQ.csv", newline="", encoding="utf-8") as f:
+        rows = list(csv.DictReader(f))
+    alt = Path("data/raw/SRAQ_paragraph.csv")
+    with open(alt, "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(["id", "paragraph", "label", "binary_label", "dataset"])
+        for r in rows:
+            w.writerow([r["id"], r["question_with_context"], r["label"], r["binary_label"], r["dataset"]])
+    cfg = make_cfg()
+    cfg.dataset.file, cfg.dataset.text_column = str(alt), "paragraph"
+
+    summary = run_robustness(cfg, pca_path=workspace, log=LOG_QUIET)
+
+    assert summary["stem"] == "synth_pca64_fit-all"
+
+
 def test_robustness_end_to_end(workspace):
     summary = run_robustness(make_cfg(), pca_path=workspace, log=LOG_QUIET)
     assert summary["layer"] >= 0 and set(summary["confusion"]) == {"diffmean", "logistic", "hinge"}
