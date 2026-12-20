@@ -72,6 +72,10 @@ def main(argv: list[str] | None = None) -> int:
     p_rb.add_argument("--layer", type=int, default=None, help="operating layer (default: best logistic layer from the evaluate JSONL)")
     p_rb.add_argument("--seed-stability", action="store_true", help="retrain logistic/hinge under 3 seeds and report test-AUROC std")
 
+    p_tr = sub.add_parser("transfer", help="cross-dataset transfer of probe directions, scored on the target test split (CPU)")
+    p_tr.add_argument("-c", "--config", default="configs/experiment.yaml", help="SOURCE dataset config")
+    p_tr.add_argument("--target-config", required=True, help="TARGET dataset config")
+
     args = parser.parse_args(argv)
 
     if args.command == "validate":
@@ -163,6 +167,13 @@ def main(argv: list[str] | None = None) -> int:
             layer=args.layer,
             seed_stability=args.seed_stability,
         )
+        return 0
+
+    if args.command == "transfer":
+        from .config import load_config
+        from .transfer import run_transfer
+
+        run_transfer(load_config(args.config), target_cfg=load_config(args.target_config))
         return 0
 
     return 2

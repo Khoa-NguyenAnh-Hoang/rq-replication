@@ -31,8 +31,9 @@ rq-replication/
 │   │   └── trainable.py           # vendored logistic/hinge trainer (attribution)
 │   ├── metrics.py                 # AUROC + Hanley–McNeil, Spearman+bootstrap, Jaccard
 │   ├── alignment.py               # cosine/Spearman/Jaccard across probes; PCA map-back
-│   ├── plotting.py                # Fig-1/Fig-2 style plots
-│   └── cli.py                     # `rq-probe validate|extract|pca|train|evaluate|analyze`
+│   ├── transfer.py                # Tier 3: source probes mapped back and scored on the target test split
+│   ├── plotting.py                # Fig-1/Fig-2/Fig-3/Fig-4 style plots
+│   └── cli.py                     # `rq-probe validate|extract|pca|train|evaluate|analyze|robustness|transfer`
 ├── scripts/                       # thin argparse wrappers over cli.py (Colab entry points);
 │                                  #   also make_report_assets.py (Phase 9 report asset generator)
 │                                  #   and prepare_sraq.py (Tier 3 SRAQ → RQ-schema CSV)

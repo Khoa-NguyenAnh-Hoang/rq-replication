@@ -28,7 +28,7 @@ the extraction, analysis and transfer are pending. Phase 10 (reproduction pass p
 | 8 | Robustness & error analysis (length proxy, error buckets, 3-seed stability) | **done incl. real-data run** (length ruled out: bucketed AUROC flat 0.84–0.89; seed-robust mid-layer band; single-layer seed noise flagged) |
 | 9 | Writing: report + slides from metrics JSONLs | **done 2026-11-28** — paper in `report/paper/` (LNCS LaTeX; compiled PDF [UNVERIFIED] until the Overleaf build), Vietnamese slide guide in `report/slides_guide.md` |
 | 10 | Reproduction pass (fresh clone → Colab walkthrough → freeze) | pending — [docs/REPRODUCTION_CHECKLIST.md](docs/REPRODUCTION_CHECKLIST.md) |
-| 11 | SRAQ (Tier 3): second dataset + cross-dataset transfer (RQ ↔ SRAQ) | **in progress** — steps A–C done 2026-12-19/20: `scripts/prepare_sraq.py`, `configs/sraq.yaml`, notebook `DATASET` option, both T4 artifacts verified, in-dataset pipeline run on both (paper's SRAQ patterns present at 4B; length a stronger proxy than on RQ); transfer and report pending |
+| 11 | SRAQ (Tier 3): second dataset + cross-dataset transfer (RQ ↔ SRAQ) | **in progress** — steps A–D done 2026-12-19/21: `scripts/prepare_sraq.py`, `configs/sraq.yaml`, notebook `DATASET` option, both T4 artifacts verified, in-dataset pipeline on both, `rq-probe transfer` in both directions (paper's SRAQ and transfer patterns present at 4B; length a stronger proxy than on RQ); report and slide update pending |
 
 Planning documents: [docs/HANDOFF.md](docs/HANDOFF.md) (status and remaining work; start here with [AGENTS.md](AGENTS.md)) ·
 [docs/MASTER_PLAN.md](docs/MASTER_PLAN.md) ·

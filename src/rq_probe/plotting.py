@@ -94,3 +94,76 @@ def fig2_alignment(jsonl_path: str | Path, out_path: str | Path, title: str | No
     fig.savefig(out_path, dpi=150)
     plt.close(fig)
     return out_path
+
+
+def fig3_transfer(jsonl_path: str | Path, out_path: str | Path, title: str | None = None) -> Path:
+    """Fig-3-style panel for one transfer direction: AUROC of the transferred probe against
+    the target's own probe (top), and the agreement between their rankings (Spearman,
+    top/bottom-20% Jaccard)."""
+    records = [r for r in read_auroc_jsonl(jsonl_path) if "auroc_transfer" in r]
+    probes = list(dict.fromkeys(r["probe"] for r in records))
+    last_layer = max(r["layer"] for r in records)
+
+    fig, axes = plt.subplots(3, 1, figsize=(7, 9.5), sharex=True)
+    for probe in probes:
+        rows = sorted((r for r in records if r["probe"] == probe), key=lambda r: r["layer"])
+        style = PROBE_STYLES.get(probe, {"color": None, "label": probe})
+        layers = [r["layer"] for r in rows]
+        axes[0].plot(layers, [r["auroc_native"] for r in rows], color=style["color"], marker=".", ms=4,
+                     label=f"{style['label']}, learned on target")
+        axes[0].plot(layers, [r["auroc_transfer"] for r in rows], color=style["color"], ls="--", marker=".", ms=4,
+                     label=f"{style['label']}, transferred")
+        axes[0].fill_between(layers, [r["ci95_lo"] for r in rows], [r["ci95_hi"] for r in rows], alpha=0.12, color=style["color"])
+        axes[1].plot(layers, [r["spearman"] for r in rows], color=style["color"], marker=".", ms=4, label=style["label"])
+        axes[1].fill_between(layers, [r["spearman_ci_lo"] for r in rows], [r["spearman_ci_hi"] for r in rows],
+                             alpha=0.12, color=style["color"])
+        axes[2].plot(layers, [r["jaccard_top"] for r in rows], color=style["color"], marker="^", ms=4,
+                     label=f"{style['label']} top 20%")
+        axes[2].plot(layers, [r["jaccard_bottom"] for r in rows], color=style["color"], ls=":", marker="v", ms=4,
+                     label=f"{style['label']} bottom 20%")
+    axes[0].axhline(0.5, color="gray", lw=0.8, ls="--")
+    axes[0].set_ylabel("test AUROC on target")
+    axes[0].set_ylim(0.3, 1.0)  # headroom below 0.5 keeps the legend off the curves
+    axes[0].legend(loc="lower right", ncol=2, fontsize=8)
+    axes[1].axhline(0.0, color="gray", lw=0.8, ls="--")
+    axes[1].set_ylabel("Spearman vs target probe")
+    axes[1].set_ylim(-1.05, 1.05)
+    axes[2].set_ylabel("Jaccard vs target probe")
+    axes[2].set_ylim(-0.05, 1.35)  # headroom above 1.0 keeps the legend off the curves
+    axes[2].set_xlabel(f"layer (0 = embedding output, {last_layer} = last)")
+    axes[2].legend(loc="upper right", ncol=2, fontsize=8)
+    fig.suptitle(title or "Cross-dataset transfer")
+    fig.tight_layout()
+
+    out_path = Path(out_path)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out_path, dpi=150)
+    plt.close(fig)
+    return out_path
+
+
+def fig4_transfer_cosine(jsonl_path: str | Path, out_path: str | Path, title: str | None = None) -> Path:
+    """Fig-4-style: cosine between the source and the target probe direction per layer,
+    both mapped back to the original space."""
+    records = [r for r in read_auroc_jsonl(jsonl_path) if "cosine_original" in r]
+    probes = list(dict.fromkeys(r["probe"] for r in records))
+
+    fig, ax = plt.subplots(figsize=(7, 4.5))
+    for probe in probes:
+        rows = sorted((r for r in records if r["probe"] == probe), key=lambda r: r["layer"])
+        style = PROBE_STYLES.get(probe, {"color": None, "label": probe})
+        ax.plot([r["layer"] for r in rows], [r["cosine_original"] for r in rows],
+                marker=".", ms=4, color=style["color"], label=style["label"])
+    ax.axhline(0.0, color="gray", lw=0.8, ls="--")
+    ax.set_xlabel(f"layer (0 = embedding output, {max(r['layer'] for r in records)} = last)")
+    ax.set_ylabel("direction cosine (original space)")
+    ax.set_ylim(-1.05, 1.05)
+    ax.set_title(title or "Source and target probe directions")
+    ax.legend(loc="lower right")
+    fig.tight_layout()
+
+    out_path = Path(out_path)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out_path, dpi=150)
+    plt.close(fig)
+    return out_path
