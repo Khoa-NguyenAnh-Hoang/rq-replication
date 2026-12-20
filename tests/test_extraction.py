@@ -164,6 +164,28 @@ def test_nan_detection(workspace):
         pool_hidden_states(tuple(hs), mask, "mean_token", [7, 8])
 
 
+def test_mean_token_accumulates_in_fp32():
+    # 300 positions of 300.0 are each finite in fp16, but their sum (90,000) is not:
+    # the batched mean must not pass through an fp16 sum (upstream's mean accumulates in fp32)
+    h = torch.full((1, 300, 4), 300.0, dtype=torch.float16)
+    pooled = pool_hidden_states((h,), torch.ones(1, 300), "mean_token", [0])
+    assert pooled.dtype == torch.float32
+    assert torch.equal(pooled, torch.full((1, 1, 4), 300.0))
+
+
+def test_mean_token_ignores_non_finite_padding():
+    # padding positions are not part of the text; a nan there must not poison the mean
+    h = torch.tensor([[[1.0, 2.0], [3.0, 4.0], [float("nan"), float("inf")]]], dtype=torch.float16)
+    pooled = pool_hidden_states((h,), torch.tensor([[1, 1, 0]]), "mean_token", [0])
+    assert torch.equal(pooled, torch.tensor([[[2.0, 3.0]]]))
+
+
+def test_non_finite_error_names_the_rows():
+    h = torch.tensor([[[1.0, 1.0]], [[float("nan"), 1.0]]])
+    with pytest.raises(ExtractionError, match=r"ids \[9\] \(1 of 2 rows; 1 nan, 0 inf\)"):
+        pool_hidden_states((h,), torch.ones(2, 1), "mean_token", [8, 9])
+
+
 def test_resume_produces_identical_artifact(workspace, tiny_model):
     tok = StubTokenizer()
     cfg = make_cfg(pooling="last_token", batch_size=2, shard_every=2)

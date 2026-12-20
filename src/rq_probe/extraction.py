@@ -7,8 +7,8 @@ tests/test_extraction.py against a batch-1 reference):
 - last_token: hidden state of the final valid token. Upstream used h[0, -1, :]
   at batch=1; batched, we gather per-example index attention_mask.sum(1) - 1
   with padding forced to the right.
-- mean_token: mask-weighted mean (upstream's unmasked mean is identical at
-  batch=1 where no padding exists).
+- mean_token: mask-weighted mean accumulated in fp32 (upstream's unmasked mean is
+  identical at batch=1 where no padding exists; an fp16 sum overflows on long inputs).
 
 Artifacts: outputs/embeddings/{dataset}_{column}_{model}_{pooling}.pt holding
 an fp32 tensor [N, L+1, D] (row i <-> id i) plus full provenance metadata.
@@ -66,15 +66,25 @@ def pool_hidden_states(
         rows = torch.arange(attention_mask.size(0), device=attention_mask.device)
         pooled = torch.stack([h[rows, last_idx] for h in hidden_states], dim=1)
     elif pooling == "mean_token":
-        mask = attention_mask.unsqueeze(-1).to(hidden_states[0].dtype)  # [B, T, 1]
-        denom = mask.sum(dim=1)  # [B, 1]
-        pooled = torch.stack([(h * mask).sum(dim=1) / denom for h in hidden_states], dim=1)
+        # fp32 accumulation, as in upstream's mean: some hidden dimensions carry values of
+        # several hundred at most positions, so an fp16 per-position sum leaves its range
+        # (65,504) for sequences longer than roughly 130 tokens although every value is finite.
+        # Padding is masked by replacement, not multiplication: a non-finite padded value is
+        # not part of the text and must not poison the mean (0 * nan is nan).
+        valid = attention_mask.unsqueeze(-1).bool()
+        denom = attention_mask.sum(dim=1, keepdim=True).float()
+        pooled = torch.stack([(h.float().masked_fill(~valid, 0.0).sum(dim=1) / denom) for h in hidden_states], dim=1)
     else:
         raise ExtractionError(f"unknown pooling: {pooling!r}")
     pooled = pooled.float()
     if not torch.isfinite(pooled).all():
-        bad = ids[0] if isinstance(ids, list) else None
-        raise ExtractionError(f"non-finite hidden states in batch starting at id {bad}")
+        non_finite = ~torch.isfinite(pooled)
+        bad = [i for i, hit in zip(ids, non_finite.flatten(1).any(dim=1).tolist()) if hit]
+        raise ExtractionError(
+            f"non-finite pooled states for ids {bad[:8]} ({len(bad)} of {pooled.shape[0]} rows; "
+            f"{int(torch.isnan(pooled).sum())} nan, {int(torch.isinf(pooled).sum())} inf) "
+            f"with pooling {pooling!r}"
+        )
     return pooled
 
 
