@@ -7,38 +7,48 @@
 
 \textbf{Artifacts.}
 Each stage writes a self-describing artifact under \texttt{outputs/}:
-the embedding tensors (4,997 $\times$ 37 $\times$ 2,560, fp32) with model
+the embedding tensors (4,997 $\times$ 37 $\times$ 2,560 for RQ and
+971 $\times$ 37 $\times$ 2,560 for SRAQ, fp32) with model
 revision, dtype, batch size, truncation count, dataset checksum and package
 versions in their metadata; the PCA basis (components, means,
 explained-variance ratios); the probe weights with the PCA fit,
 hyperparameters and seed that produced them; and the metric records
-(one JSON line per layer and probe or probe pair). Every measured table in
+(one JSON line per layer and probe or probe pair, including the transfer
+records). Every measured table in
 this paper is generated from those records by one script
 (\texttt{scripts/make\_report\_assets.py}), which also emits
 \texttt{numbers.json} as the traceability index: each number in the text
 comes from there. The embedding artifacts are the only outputs that need a
-GPU; everything else regenerates on CPU in under 40 minutes.
+GPU; everything else regenerates on CPU in about an hour (summed stage
+timings; no end-to-end run was timed).
 
 \textbf{Checks.}
-The repository carries 77 tests. They cover the dataset invariants (schema,
-sequential ids, split mapping, label consistency), equivalence of the batched
+The repository carries 95 tests. They cover the dataset invariants (schema,
+sequential ids, split mapping, label consistency), the SRAQ conversion
+(pinned download, checksums, label mapping), equivalence of the batched
 extractor to a batch-1 reference, PCA determinism and layer isolation,
 probe-training determinism under a fixed seed, layer-subset equivalence,
 metric values against hand-computed cases, the map-back closed form, the
-negative control, and the report tables themselves.
+transfer protocol (shared and orthogonal synthetic signals; unchanged
+numbers when the target's non-test rows are corrupted), the negative
+control, and the report tables themselves.
 
 \textbf{Environment.}
-GPU runs: Colab T4, torch 2.15.0 (CUDA), transformers 5.22.1, Python 3.13.16.
+GPU runs: Colab T4, torch 2.15.0 (CUDA), transformers 5.22.1, Python 3.13.16
+(RQ) and 3.13.18 (SRAQ, 2026-12-20).
 CPU analysis: torch 2.15.0 (CPU), scikit-learn 1.9.1, Python 3.12. The model
-revision is pinned in the configuration; the mean-token artifact records it,
+revision is pinned in the configuration; the mean-token and the SRAQ
+artifacts record it,
 and the earlier last-token artifact predates the pin
-(Table~\ref{tab:deviations}). Both runs truncate nothing.
+(Table~\ref{tab:deviations}). No run truncates anything.
 
 \textbf{Availability.}
 Code, configuration, tests and this paper's source:
-\url{https://github.com/Khoa-NguyenAnh-Hoang/rq-replication}. The dataset
-ships with the original paper's repository~\cite{zhuang2020rq} and is
-checksum-verified rather than redistributed. A step-by-step reproduction
+\url{https://github.com/Khoa-NguyenAnh-Hoang/rq-replication}. The RQ
+dataset ships with the original paper's repository~\cite{zhuang2020rq} and
+is checksum-verified rather than redistributed; SRAQ is downloaded from its
+public release at a pinned commit~\cite{ikumariegbe2025sraq} and
+checksum-verified in the same way. A step-by-step reproduction
 checklist, including the expected reference numbers for every stage, is in
 the repository (\texttt{docs/REPRODUCTION\_CHECKLIST.md}), together with the
 working notes for agents (\texttt{AGENTS.md}, \texttt{docs/HANDOFF.md}).

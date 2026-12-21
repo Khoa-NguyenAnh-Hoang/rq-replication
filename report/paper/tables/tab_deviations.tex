@@ -14,8 +14,12 @@
 \textbf{Item} & \textbf{Observed} & \textbf{Consequence} \\
 \midrule
 Model scale & Qwen3-4B instead of Qwen3-32B / Llama-3.3-70B & qualitative comparison only; absolute values are not comparable to the original figures \\
-Datasets & RQ only; SRAQ transfer excluded & within-dataset claims only; the cross-dataset claims of the original are not tested \\
-Truncation & \texttt{max\_length} $= 512$ & no-op on RQ: 0 of 4,997 rows exceed the limit \\
+Datasets & RQ and SRAQ, the latter in its paragraph formulation only & cross-dataset claims cover the paragraph formulation; the original's full-turn appendix is not tested \\
+Truncation & \texttt{max\_length} $= 512$ & no-op: 0 of 4,997 RQ rows and 0 of 971 SRAQ paragraphs exceed the limit \\
+SRAQ source files & not one JSON object per line; 13 paragraphs repeat across or inside splits & converted by a checksum-checked script; published labels and split left untouched (Section~\ref{sec:threats}) \\
+Mean pooling arithmetic & summed in fp32 since the SRAQ run; the RQ mean-token artifact was summed in fp16 & the fp16 sum overflows on SRAQ's longer inputs; the RQ values are finite and expected to differ from a rerun only within fp16 rounding [UNVERIFIED] \\
+Controls on SRAQ & no training-fitted PCA variant and no mean-token robustness run & SRAQ is reported under the published protocol with its own negative control, length proxy and seed check \\
+Transfer scoring & target test split only, where the released notebook scored all rows & stricter than the released code, as the original's protocol states \\
 PCA fit split & published protocol kept as primary; training-fitted variant added & band-level AUROC unchanged ($\leq 0.015$); isolated layers move more (Section~\ref{sec:results}) \\
 Probe hyperparameters & released \texttt{train.py} defaults, which the paper does not state & validation AUROC 0.889--0.902 across learning rates $0.1$ to $0.001$ on one mid layer; defaults kept, sensitivity reported \\
 Extraction & batched fp16 with \texttt{max\_length} 512 instead of batch-1 & proven identical to the batch-1 reference in tests \\

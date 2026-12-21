@@ -2,7 +2,7 @@
 
 Working guide for coding agents in this repository. Read it before changing anything.
 
-**What this repo is:** a partial replication of "Rhetorical Questions in LLM Representations: A Linear Probing Study" (Yao et al., ACL 2026) at reduced scale: Qwen3-4B, the RQ dataset, one free Colab T4 for the GPU step. A second dataset, SRAQ (Tier 3), is being added: its preparation, extraction, in-dataset pipeline and cross-dataset transfer are done; the report update is pending in `docs/HANDOFF.md` §2.2. It is a DS310 course project. Every result is a *partial replication at reduced scale*.
+**What this repo is:** a partial replication of "Rhetorical Questions in LLM Representations: A Linear Probing Study" (Yao et al., ACL 2026) at reduced scale: Qwen3-4B, the RQ dataset, one free Colab T4 for the GPU step. A second dataset, SRAQ (Tier 3), is fully added: its preparation, extraction, in-dataset pipeline, cross-dataset transfer and the report update are done (`docs/HANDOFF.md` §2.2). It is a DS310 course project. Every result is a *partial replication at reduced scale*.
 
 ## Read first, in this order
 

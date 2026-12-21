@@ -30,13 +30,14 @@ none and the released repository contradicts itself, so the defaults carry an
 explicit sensitivity check instead of an accuracy claim.
 
 \textbf{T3 External validity (what generalises).}
-One model (Qwen3-4B), one dataset (RQ), one input formulation, one precision
-(fp16), one GPU stack, three seeds. The original reports broadly consistent
-trends for smaller models in its appendix, which is the license for this
-replication, but nothing here establishes the dissociation for other model
-families or for the 32B/70B scale. The dataset is English Twitter with its
-inherent noise. No cross-dataset claim is made; the transfer results of the
-original are not tested.
+One model (Qwen3-4B), two datasets (RQ; SRAQ in its Paragraph formulation
+only), one precision (fp16), one GPU stack, three seeds. The original
+reports broadly consistent trends for smaller models in its appendix, which
+is the license for this replication, but nothing here establishes the
+dissociation for other model families or for the 32B/70B scale. RQ is
+English Twitter with its inherent noise. The cross-dataset results cover
+these two datasets only: a transferred score is decodability under
+distribution shift, not evidence of a direction shared in general.
 
 \textbf{T4 Statistical validity (significance claims).}
 Each layer-wise AUROC carries a Hanley--McNeil interval of about $\pm 0.028$,
@@ -46,8 +47,22 @@ individual layers. Training-seed noise exceeds the analytic interval at 11 of
 37 layers for logistic, which is why every single-layer statement in this
 paper is paired with the seed caveat. Claim differences between probes are
 quoted only when the intervals of the compared quantities do not overlap.
+On SRAQ the noise is larger still: with 384 training rows, the across-seed
+standard deviation exceeds the mean interval width at 3 of 37 layers for
+each trained probe, and all SRAQ statements are made per band.
 
-\textbf{T5 System validity (pipeline-specific).}
+\textbf{T5 Dataset quality (SRAQ).}
+SRAQ is small and its published data are not clean. Length is a strong
+proxy there (word count alone: AUROC 0.676, against 0.576 on RQ) and probe
+scores correlate with length, so no SRAQ statement separates a probe from
+length. Thirteen paragraphs occur more than once: ten of them in both the
+training and the test split, so for 22 of the 484 test rows (4.5\%) the
+probes have seen the same text with a training label, and five of the
+thirteen groups carry conflicting labels. The published labels and split
+were left untouched, as for RQ, and the matter is reported rather than
+repaired.
+
+\textbf{T6 System validity (pipeline-specific).}
 PCA-64, the question-with-context formulation, last-token pooling, fp16
 extraction and the specific early-stopping rule are the original's design
 choices, reproduced as released rather than re-tuned; the PCA fit-split

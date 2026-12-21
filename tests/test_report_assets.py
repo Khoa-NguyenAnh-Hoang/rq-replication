@@ -102,3 +102,86 @@ def test_main_generates_assets(workspace):
     assert r"\label{tab:errors}" in te and "logistic & 1 & 0 & 0 & 1 & 1.000" in te
     for tex in (ta, tal, tr, te):
         assert tex.count(r"\begin{table}") == 1 and tex.count(r"\end{table}") == 1
+
+
+@pytest.fixture
+def bare_workspace(tmp_path, monkeypatch):
+    """A metrics directory with no RQ records: only what a test adds itself."""
+    monkeypatch.chdir(tmp_path)
+    Path("outputs/metrics").mkdir(parents=True)
+    with open("data_raw.csv", "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(["context", "question", "label", "dataset", "id", "question_with_context", "binary_label"])
+        for i in range(N):
+            w.writerow([f"c{i}", f"q{i}?", str(i % 2), SPLITS[i], str(i), f"text {i}", str(i % 2)])
+    return Path("outputs/metrics")
+
+
+def _auroc_file(metrics: Path, stem: str, base: float, layers) -> None:
+    """Three probes with identical, layer-increasing AUROC starting at `base`."""
+    with open(metrics / f"auroc_{stem}.jsonl", "w", encoding="utf-8") as f:
+        for layer in layers:
+            for probe in ("logistic", "hinge", "diffmean"):
+                f.write(json.dumps({"layer": layer, "probe": probe, "auroc_test": base + 0.02 * (layer - 12),
+                                    "ci95_lo": base - 0.05, "ci95_hi": base + 0.05, "n_pos_test": 10, "n_neg_test": 10}) + "\n")
+
+
+def test_sraq_and_transfer_blocks_keep_rq_numbers_separate(bare_workspace):
+    metrics = bare_workspace
+    layers = (12, 13, 14)  # layers 13 and 14 fall in the mid band
+    _auroc_file(metrics, "RQ_x_last_token_pca64_fit-all", 0.72, layers)
+    _auroc_file(metrics, "RQ_x_mean_token_pca64_fit-all", 0.62, layers)
+    _auroc_file(metrics, "SRAQ_x_last_token_pca64_fit-all", 0.82, layers)
+    _auroc_file(metrics, "SRAQ_x_mean_token_pca64_fit-all", 0.52, layers)
+    with open(metrics / "auroc_SRAQ_x_last_token_pca64_fit-all_shuffled.jsonl", "w", encoding="utf-8") as f:
+        for layer in layers:
+            f.write(json.dumps({"layer": layer, "probe": "logistic_shuffled", "auroc_test": 0.5, "real_above_null_q975": True,
+                                "random_direction_null": {"n": 10, "q025": 0.3, "q975": 0.7}}) + "\n")
+    for stem, cosine in (("RQ_x_last_token_pca64_fit-all", 0.9), ("SRAQ_x_last_token_pca64_fit-all", 0.5)):
+        with open(metrics / f"alignment_{stem}.jsonl", "w", encoding="utf-8") as f:
+            for layer in layers:
+                for pair in ("logistic+hinge", "logistic+diffmean", "hinge+diffmean"):
+                    f.write(json.dumps({"layer": layer, "pair": pair, "cosine": cosine, "spearman": 0.6,
+                                        "jaccard_top": 0.3, "jaccard_bottom": 0.5}) + "\n")
+    with open(metrics / "lengthproxy_SRAQ_x_last_token_pca64_fit-all.jsonl", "w", encoding="utf-8") as f:
+        f.write(json.dumps({"probe": "word_count", "auroc_test": 0.676}) + "\n")
+        for bucket, value in enumerate((0.7, 0.75, 0.8)):
+            f.write(json.dumps({"layer": 13, "probe": "logistic", "bucket": bucket, "n": 4, "word_range": [1, 9],
+                                "auroc_test": value}) + "\n")
+    with open(metrics / "transfer_RQ_to_SRAQ_last_token.jsonl", "w", encoding="utf-8") as f:
+        for layer in layers:
+            for probe in ("logistic", "hinge", "diffmean"):
+                f.write(json.dumps({"layer": layer, "probe": probe, "auroc_transfer": 0.7, "ci95_lo": 0.6, "ci95_hi": 0.8,
+                                    "auroc_native": 0.8, "delta": -0.1, "spearman": 0.5, "spearman_ci_lo": 0.4,
+                                    "spearman_ci_hi": 0.6, "jaccard_top": 0.2, "jaccard_bottom": 0.4,
+                                    "cosine_original": 0.3, "spearman_length": 0.1, "auroc_length_tercile": [0.6, 0.7, 0.8],
+                                    "meta": {"source_dataset": "RQ", "target_dataset": "SRAQ", "n_test": 20, "n_pos_test": 10,
+                                             "length_baseline_auroc": 0.676}}) + "\n")
+
+    assert main(["--csv", "data_raw.csv"]) == 0
+    numbers = json.loads(Path("report/assets/numbers.json").read_text(encoding="utf-8"))
+
+    # RQ-only derived numbers never read an SRAQ stem, and SRAQ has its own block
+    assert numbers["mean_vs_last_mid_layer_delta"] == {"logistic": -0.10, "hinge": -0.10, "diffmean": -0.10}
+    sraq = numbers["sraq"]
+    assert sraq["stems"] == {"last_token": "SRAQ_x_last_token_pca64_fit-all", "mean_token": "SRAQ_x_mean_token_pca64_fit-all"}
+    assert sraq["mean_vs_last_mid_layer_delta"] == {"logistic": -0.30, "hinge": -0.30, "diffmean": -0.30}
+    assert sraq["last_token"]["logistic"]["layers_above_diffmean"] == 0  # the fixture's probes are identical
+    tr = numbers["transfer"]["RQ_to_SRAQ_last_token"]["probes"]["logistic"]
+    assert tr["mid_layer_mean_transfer"] == 0.7 and tr["mid_layer_mean_delta"] == -0.1 and tr["cosine_mean"] == 0.3
+    assert tr["tercile_mid_mean"] == pytest.approx(0.7, abs=1e-4) and tr["abs_spearman_length_mid_mean"] == 0.1
+
+    tables = Path("report/paper/tables")
+    tal = (tables / "tab_alignment.tex").read_text(encoding="utf-8")
+    assert tal.count(" & 0.900 & 0.900 & 0.600 & 0.300 & 0.500") == 3 and " & 0.500 & 0.500 & 0.600" not in tal  # RQ rows only
+    ts = (tables / "tab_sraq.tex").read_text(encoding="utf-8")
+    assert r"\label{tab:sraq}" in ts and "$n = 20$" in ts
+    assert "last-token & logistic & 0.850 & 14 (0.860 [0.770, 0.870]) & 0.500 & 0.600" in ts
+    assert "mean-token & diffMean & 0.550 & 14 (0.560 [0.470, 0.570]) & -- & --" in ts
+    tsr = (tables / "tab_sraq_robustness.tex").read_text(encoding="utf-8")
+    assert r"\label{tab:sraq-robustness}" in tsr and "0.500 / 0.500 / 0.500 over 3 layers" in tsr
+    assert "short / medium / long: 0.700 / 0.750 / 0.800" in tsr and "PCA fitted on training rows only" not in tsr
+    tt = (tables / "tab_transfer.tex").read_text(encoding="utf-8")
+    assert r"\label{tab:transfer}" in tt
+    assert "RQ $\\rightarrow$ SRAQ & logistic & 0.700 & 0.800 & -0.100 & 0.300 & 0.500 & 0.200 & 0.400" in tt
+    assert "Word count alone reaches AUROC SRAQ 0.676." in tt

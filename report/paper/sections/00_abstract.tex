@@ -17,11 +17,18 @@ matching the original pattern. The alignment result replicates: logistic and
 hinge directions agree (mean cosine 0.922), while diffMean disagrees with both
 (mean cosine 0.52) despite comparable separability, and the top-20\% of ranked
 examples overlaps less than the bottom-20\% for every probe pair. Mean pooling,
-which the original found unhelpful, is a clear loss here. Because a linear probe
+which the original found unhelpful, is a clear loss here. On the original's
+second dataset (SRAQ, 971 paragraphs) the same pattern appears with a smaller
+margin over diffMean (band mean 0.788 against 0.779), and diffMean is about
+half-aligned with the trained probes (cosine 0.50). Probes transferred across
+datasets lose 0.01--0.03 AUROC into SRAQ and up to 0.13 into RQ, while the two
+datasets' versions of a trained probe are only weakly aligned (mean cosine
+0.13--0.14), consistent with the original's partly shared linear component.
+Because a linear probe
 establishes decodability rather than model behaviour, we additionally report
 controls: a shuffled-label negative control read against random directions, a
 length proxy, a PCA-fitting variant, and seed stability. All numbers trace to
-committed artifacts, and the pipeline is covered by 77 tests.
+committed artifacts, and the pipeline is covered by 95 tests.
 
 \keywords{Rhetorical questions \and Linear probing \and Large language models \and
 Representations \and Replication.}

@@ -26,7 +26,7 @@ Matches paper §3.1 p.156 ("4,997 instances, 2,332 rhetorical, 3,200/797/1,000")
 | test | 484 | 319 | 165 |
 | **total** | **971** | **609** | **362** |
 
-Properties of the published data, left untouched: `paragraph` averages 45.6 words (paper: 58.5 Llama-3.3-70B tokens; the longest is 377 words), 522 of 971 paragraphs begin with a `Person_X:` author prefix, 10 paragraphs appear in both train and test, and 15 are repeated inside test. `full_turn` is not used (66 of 971 rows exceed 512 words). The project still runs without SRAQ.
+Properties of the published data, left untouched: `paragraph` averages 45.6 words (paper: 58.5 Llama-3.3-70B tokens; the longest is 377 words), 522 of 971 paragraphs begin with a `Person_X:` author prefix, 13 paragraphs occur more than once: 10 of them in both train and test (22 of the 484 test rows, 4.5%, share their text with a training row), 15 extra copies inside test, and 5 of the 13 groups carry conflicting labels (checked 2026-12-21). `full_turn` is not used (66 of 971 rows exceed 512 words). The RQ pipeline reads none of these files.
 
 **Data integrity checks (run before every stage, `rq-probe validate`):** schema; unique sequential ids; split mapping {dev,val,validation}→validation; label ∈ {0,1}; no missing text; per-split class distribution recorded; embeddings joined to labels **by id, never by assumed order**; truncation statistics (n > max_length) reported after tokenization.
 

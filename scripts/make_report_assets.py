@@ -13,10 +13,16 @@ report/assets/ (gitignored; regenerate any time with this script)
 
 report/paper/tables/ (committed; the paper's measured tables)
 - tab_auroc.tex, tab_alignment.tex, tab_robustness.tex, tab_errors.tex
+- tab_sraq.tex, tab_sraq_robustness.tex, tab_transfer.tex (Tier 3; only when
+  the SRAQ and transfer records exist)
   A table is written only when its source records exist, so a fresh clone
   keeps the committed versions.
 
-Usage: uv run python scripts/make_report_assets.py [--metrics-dir ... --csv ... --out-dir ...]
+Dataset dimension: RQ stems start with "RQ_", SRAQ stems with "SRAQ_". The
+RQ-only derived numbers (fit-split comparison, mean-versus-last delta, the
+RQ tables) never read an SRAQ stem; SRAQ has its own `numbers["sraq"]` block.
+
+Usage: uv run python scripts/make_report_assets.py [--metrics-dir ... --csv ... --sraq-csv ... --out-dir ...]
 """
 
 from __future__ import annotations
@@ -60,10 +66,10 @@ def _mid_peak(records: list[dict], probe: str) -> dict | None:
     mid = [r["auroc_test"] for r in rows if MID_LO <= r["layer"] <= MID_HI]
     peak = max(rows, key=lambda r: r["auroc_test"])
     return {
-        "mid_layer_mean": round(_mean(mid), 4) if mid else None,
+        "mid_layer_mean": round(_mean(mid), 6) if mid else None,
         "peak_layer": peak["layer"],
-        "peak_auroc": round(peak["auroc_test"], 4),
-        "peak_ci": [round(peak.get("ci95_lo", peak["auroc_test"]), 4), round(peak.get("ci95_hi", peak["auroc_test"]), 4)],
+        "peak_auroc": round(peak["auroc_test"], 6),
+        "peak_ci": [round(peak.get("ci95_lo", peak["auroc_test"]), 6), round(peak.get("ci95_hi", peak["auroc_test"]), 6)],
     }
 
 
@@ -71,6 +77,11 @@ def _split_pooling_fit(stem: str) -> tuple[str, str]:
     pooling = "mean_token" if "mean_token" in stem else "last_token"
     fit = "train" if stem.endswith("_fit-train") else "all"
     return pooling, fit
+
+
+def _dataset_of(stem: str) -> str:
+    """Which dataset a PCA stem belongs to; anything not prefixed SRAQ_ is RQ."""
+    return "SRAQ" if stem.startswith("SRAQ_") else "RQ"
 
 
 def _tex(path: Path, caption: str, label: str, colspec: str, header: list[str], rows: list[str], note: str = "") -> None:
@@ -87,7 +98,7 @@ def _tex(path: Path, caption: str, label: str, colspec: str, header: list[str], 
         r"\toprule",
         " & ".join(header) + r" \\",
         r"\midrule",
-        *[row + r" \\" for row in rows],
+        *[r if r == r"\midrule" else r + r" \\" for r in rows],
         r"\bottomrule",
         r"\end{tabular}",
     ]
@@ -140,7 +151,7 @@ def _latex_auroc(recs: dict, stem: str) -> None:
 def _latex_alignment(numbers: dict) -> None:
     groups = []
     for stem, entry in numbers.get("alignment", {}).items():
-        if not stem.endswith("_fit-all"):
+        if not stem.endswith("_fit-all") or _dataset_of(stem) != "RQ":
             continue
         pooling, _ = _split_pooling_fit(stem)
         groups.append((pooling, [(pair, entry[pair]) for pair in PAIRS if pair in entry]))
@@ -174,9 +185,13 @@ def _latex_alignment(numbers: dict) -> None:
     )
 
 
-def _latex_robustness(numbers: dict, primary: str) -> None:
+def _latex_robustness(
+    numbers: dict, primary: str, *, filename: str = "tab_robustness.tex",
+    caption: str = "Robustness checks on the test split.", label: str = "tab:robustness",
+) -> None:
     rows = []
-    fit = numbers.get("fit_split", {}).get(_split_pooling_fit(primary)[0])
+    # the fit-split comparison exists for RQ only (SRAQ is run with PCA fitted on all rows)
+    fit = None if _dataset_of(primary) == "SRAQ" else numbers.get("fit_split", {}).get(_split_pooling_fit(primary)[0])
     if fit:
         def pair(probe, key):
             return "--" if probe not in fit or fit[probe].get(key) is None else f"{fit[probe][key]:.3f}"
@@ -226,7 +241,102 @@ def _latex_robustness(numbers: dict, primary: str) -> None:
         )
 
     if rows:
-        _tex(LATEX_TABLES / "tab_robustness.tex", "Robustness checks on the test split.", "tab:robustness", "p{3.5cm}p{7.7cm}", ["Check", "Result"], rows)
+        _tex(LATEX_TABLES / filename, caption, label, "p{3.5cm}p{7.7cm}", ["Check", "Result"], rows)
+
+
+def _latex_sraq(numbers: dict, auroc_records: dict) -> None:
+    """SRAQ in-dataset: AUROC and agreement with diffMean per representation."""
+    stems = numbers.get("sraq", {}).get("stems", {})
+    if not stems:
+        return
+    recs = auroc_records.get(stems.get("last_token", ""), {})
+    n_test = next(iter(recs.values())).get("n_pos_test") if recs else None
+    n_test = f" ($n = {n_test + next(iter(recs.values())).get('n_neg_test', 0)}$)" if n_test is not None else ""
+    lp = numbers.get("length_proxy", {}).get(stems.get("last_token", ""), {})
+    rows = []
+    for pooling in ("last_token", "mean_token"):
+        stem = stems.get(pooling)
+        if stem is None:
+            continue
+        if rows:
+            rows.append(r"\midrule")
+        align = numbers.get("alignment", {}).get(stem, {})
+        for probe in TRAINABLE:
+            s = numbers["auroc"].get(stem, {}).get(probe)
+            if not s:
+                continue
+            pair = align.get(f"{probe}+diffmean") or align.get(f"diffmean+{probe}") or {}
+            rows.append(" & ".join([
+                pooling.replace("_", "-"),
+                PROBE_LABEL[probe],
+                "--" if s["mid_layer_mean"] is None else f"{s['mid_layer_mean']:.3f}",
+                f"{s['peak_layer']} ({s['peak_auroc']:.3f} [{s['peak_ci'][0]:.3f}, {s['peak_ci'][1]:.3f}])",
+                "--" if probe == "diffmean" or "cosine_mean" not in pair else f"{pair['cosine_mean']:.3f}",
+                "--" if probe == "diffmean" or "spearman_mean" not in pair else f"{pair['spearman_mean']:.3f}",
+            ]))
+    if not rows:
+        return
+    note = r"Mean over layers 13--25; the best layer is chosen on the test split, so its interval is optimistic. Cosine compares directions and Spearman compares test-split scores, averaged over all layers."
+    if lp.get("word_count_only_auroc") is not None:
+        note += rf" Word count alone reaches AUROC {lp['word_count_only_auroc']:.3f} on this test split."
+    _tex(
+        LATEX_TABLES / "tab_sraq.tex",
+        rf"SRAQ, in-dataset: test AUROC and agreement with the diffMean probe{n_test}, PCA fitted on all rows.",
+        "tab:sraq",
+        "llcccc",
+        ["Representation", "Probe", r"Mean AUROC, L.~13--25", r"Best layer (AUROC [95\% CI])", r"Cosine to diffMean", r"Spearman to diffMean"],
+        rows,
+        note=note,
+    )
+
+
+def _latex_transfer(numbers: dict) -> None:
+    """Cross-dataset transfer, both directions, mean over the mid layers."""
+    # keys are the file stems minus "transfer_": RQ_to_SRAQ_<pooling>, sorted RQ -> SRAQ first
+    transfer = numbers.get("transfer", {})
+    rows = []
+    for e in transfer.values():
+        if rows:
+            rows.append(r"\midrule")
+        for probe in TRAINABLE:
+            p = e["probes"].get(probe)
+            if not p:
+                continue
+            rows.append(" & ".join([
+                rf"{e['source']} $\rightarrow$ {e['target']}",
+                PROBE_LABEL[probe],
+                f"{p['mid_layer_mean_transfer']:.3f}",
+                f"{p['mid_layer_mean_native']:.3f}",
+                f"{p['mid_layer_mean_delta']:+.3f}",
+                f"{p['cosine_mean']:.3f}",
+                f"{p['spearman_mid_layer_mean']:.3f}",
+                f"{p['jaccard_top_mid_layer_mean']:.3f}",
+                f"{p['jaccard_bottom_mid_layer_mean']:.3f}",
+            ]))
+    if not rows:
+        return
+    # word-count-only AUROC on each target test split, target by target
+    baselines = ", ".join(
+        f"{e['target']} {e['length_baseline_auroc']:.3f}"
+        for e in transfer.values() if e.get("length_baseline_auroc") is not None
+    )
+    note = (
+        r"Transferred: the source dataset's probe, mapped back to the original space and scored on the target test split; "
+        r"nothing is fitted on target rows. On target: the target's own probe. $\Delta$ is transferred minus on target. "
+        r"Cosine compares the source and target directions; $\rho$ and $J$ compare the transferred and target-native scores. "
+        r"All columns are means over layers 13--25; cosine over all layers."
+    )
+    if baselines:
+        note += rf" Word count alone reaches AUROC {baselines}."
+    _tex(
+        LATEX_TABLES / "tab_transfer.tex",
+        r"Cross-dataset transfer of probe directions, last-token representations.",
+        "tab:transfer",
+        "llccccccc",
+        ["Direction", "Probe", "Transf.", "On target", r"$\Delta$", "Cos.", r"$\rho$", r"$J$ top 20\%", r"$J$ bot.\ 20\%"],
+        rows,
+        note=note,
+    )
 
 
 def _latex_errors(numbers: dict) -> None:
@@ -258,6 +368,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--metrics-dir", default="outputs/metrics")
     ap.add_argument("--figures-dir", default="outputs/figures")
     ap.add_argument("--csv", default="data/raw/RQ.csv")
+    ap.add_argument("--sraq-csv", default="data/raw/sraq/SRAQ_paragraph.csv")
     ap.add_argument("--out-dir", default="report/assets")
     args = ap.parse_args(argv)
 
@@ -273,6 +384,14 @@ def main(argv: list[str] | None = None) -> int:
         lines.append(f"| {split} | {c['total']} | {c['rhetorical']} | {c['informational']} |")
     lines.append(f"\nCanonical sha256: `{ds.sha256}`")
     _write(out / "dataset_stats.md", "\n".join(lines) + "\n")
+    if Path(args.sraq_csv).is_file():  # Tier 3 second dataset; optional
+        ds2 = load_dataset(args.sraq_csv, text_column="paragraph")
+        numbers["dataset_sraq"] = {"sha256": ds2.sha256, "n_rows": ds2.n_rows, "counts": ds2.counts()}
+        lines = ["| split | total | rhetorical | informational |", "|---|---|---|---|"]
+        for split, c in ds2.counts().items():
+            lines.append(f"| {split} | {c['total']} | {c['rhetorical']} | {c['informational']} |")
+        lines.append(f"\nsha256: `{ds2.sha256}`")
+        _write(out / "dataset_stats_sraq.md", "\n".join(lines) + "\n")
 
     # ---------- AUROC per stem ----------
     auroc_paths = sorted(p for p in metrics.glob("auroc_*.jsonl") if not p.stem.endswith("_shuffled"))
@@ -292,32 +411,34 @@ def main(argv: list[str] | None = None) -> int:
         for probe in TRAINABLE:
             s = per_probe[probe]
             if s:
-                comparison_rows.append((pooling, fit, probe, s["mid_layer_mean"], s["peak_layer"], s["peak_auroc"]))
+                comparison_rows.append((_dataset_of(stem), pooling, fit, probe, s["mid_layer_mean"], s["peak_layer"], s["peak_auroc"]))
 
         shuffled = metrics / f"auroc_{stem}_shuffled.jsonl"
         if shuffled.is_file():
             srecs = [r for r in _records(shuffled) if "auroc_test" in r]
             aucs = [r["auroc_test"] for r in srecs]
-            entry = {"min": round(min(aucs), 4), "mean": round(_mean(aucs), 4), "max": round(max(aucs), 4), "layers": len(aucs)}
+            entry = {"min": round(min(aucs), 6), "mean": round(_mean(aucs), 6), "max": round(max(aucs), 6), "layers": len(aucs)}
             nulls = [r["random_direction_null"] for r in srecs if r.get("random_direction_null")]
             if nulls:
                 entry["null_directions_per_layer"] = nulls[0]["n"]
-                entry["null_q025_range"] = [round(min(n["q025"] for n in nulls), 4), round(max(n["q025"] for n in nulls), 4)]
-                entry["null_q975_range"] = [round(min(n["q975"] for n in nulls), 4), round(max(n["q975"] for n in nulls), 4)]
+                entry["null_q025_range"] = [round(min(n["q025"] for n in nulls), 6), round(max(n["q025"] for n in nulls), 6)]
+                entry["null_q975_range"] = [round(min(n["q975"] for n in nulls), 6), round(max(n["q975"] for n in nulls), 6)]
                 entry["real_above_null_q975_layers"] = sum(1 for r in srecs if r.get("real_above_null_q975"))
                 entry["real_not_above_null_layers"] = [r["layer"] for r in srecs if r.get("real_above_null_q975") is False]
             numbers.setdefault("negative_control", {})[stem] = entry
 
     # ---------- probe comparison (RQ2) ----------
-    lines = ["| pooling | fit | probe | mid-layer mean | peak layer | peak AUROC |", "|---|---|---|---|---|---|"]
-    for pooling, fit, probe, mid, peak_l, peak in comparison_rows:
-        lines.append(f"| {pooling} | {fit} | {probe} | {'—' if mid is None else f'{mid:.3f}'} | {peak_l} | {peak:.3f} |")
+    lines = ["| dataset | pooling | fit | probe | mid-layer mean | peak layer | peak AUROC |", "|---|---|---|---|---|---|---|"]
+    for dataset, pooling, fit, probe, mid, peak_l, peak in comparison_rows:
+        lines.append(f"| {dataset} | {pooling} | {fit} | {probe} | {'—' if mid is None else f'{mid:.3f}'} | {peak_l} | {peak:.3f} |")
     _write(out / "probe_comparison.md", "\n".join(lines) + "\n")
 
-    # ---------- PCA fit split and pooling comparisons ----------
+    # ---------- PCA fit split and pooling comparisons (RQ only; SRAQ has its own block) ----------
     by_pooling: dict[str, dict[str, dict]] = defaultdict(dict)
     stems: dict[tuple[str, str], str] = {}
     for stem, per_probe in numbers["auroc"].items():
+        if _dataset_of(stem) != "RQ":
+            continue
         pooling, fit = _split_pooling_fit(stem)
         by_pooling[pooling][fit] = per_probe
         stems[(pooling, fit)] = stem
@@ -337,9 +458,9 @@ def main(argv: list[str] | None = None) -> int:
             per_probe[probe] = {
                 "mid_layer_mean_fit_all": fits["all"][probe]["mid_layer_mean"],
                 "mid_layer_mean_fit_train": fits["train"][probe]["mid_layer_mean"],
-                "max_layer_delta": round(deltas[0][0], 4),
+                "max_layer_delta": round(deltas[0][0], 6),
                 "max_layer_delta_at": deltas[0][1],
-                "median_layer_delta": round(statistics.median(d for d, _ in deltas), 4),
+                "median_layer_delta": round(statistics.median(d for d, _ in deltas), 6),
                 "layers": len(deltas),
             }
         numbers["fit_split"][pooling] = per_probe
@@ -349,8 +470,38 @@ def main(argv: list[str] | None = None) -> int:
             a = by_pooling["last_token"]["all"].get(probe)
             b = by_pooling["mean_token"]["all"].get(probe)
             if a and b:
-                deltas[probe] = round(b["mid_layer_mean"] - a["mid_layer_mean"], 4)
+                deltas[probe] = round(b["mid_layer_mean"] - a["mid_layer_mean"], 6)
         numbers["mean_vs_last_mid_layer_delta"] = deltas
+
+    # ---------- SRAQ (Tier 3): derived numbers of the second dataset ----------
+    sraq_stems = {
+        _split_pooling_fit(stem)[0]: stem
+        for stem in numbers["auroc"]
+        if _dataset_of(stem) == "SRAQ" and _split_pooling_fit(stem)[1] == "all"
+    }
+    numbers["sraq"] = {"stems": sraq_stems}
+    for pooling, stem in sraq_stems.items():
+        by = {(probe, layer): r["auroc_test"] for (probe, layer), r in auroc_records[stem].items()}
+        entry = {}
+        for probe in TRAINABLE:
+            values = [v for (p, _), v in by.items() if p == probe]
+            if not values:
+                continue
+            e = {"layers_below_half": sum(1 for v in values if v < 0.5), "layer0_auroc": by.get((probe, 0))}
+            if probe != "diffmean":
+                compared = [l for l in range(max(layer for _, layer in by) + 1) if (probe, l) in by and ("diffmean", l) in by]
+                e["layers_above_diffmean"] = sum(1 for l in compared if by[(probe, l)] > by[("diffmean", l)])
+                e["layers_compared"] = len(compared)
+            entry[probe] = e
+        numbers["sraq"][pooling] = entry
+    if "last_token" in sraq_stems and "mean_token" in sraq_stems:
+        deltas = {}
+        for probe in TRAINABLE:
+            a = numbers["auroc"][sraq_stems["last_token"]].get(probe)
+            b = numbers["auroc"][sraq_stems["mean_token"]].get(probe)
+            if a and b and a["mid_layer_mean"] is not None and b["mid_layer_mean"] is not None:
+                deltas[probe] = round(b["mid_layer_mean"] - a["mid_layer_mean"], 6)
+        numbers["sraq"]["mean_vs_last_mid_layer_delta"] = deltas
 
     # ---------- alignment ----------
     numbers["alignment"] = {}
@@ -369,13 +520,13 @@ def main(argv: list[str] | None = None) -> int:
         for pair, v in pairs.items():
             e = {}
             if v["cos"]:
-                e |= {"cosine_mean": round(_mean(v["cos"]), 4), "cosine_min": round(min(v["cos"]), 4), "cosine_max": round(max(v["cos"]), 4)}
+                e |= {"cosine_mean": round(_mean(v["cos"]), 6), "cosine_min": round(min(v["cos"]), 6), "cosine_max": round(max(v["cos"]), 6)}
             if v["rho"]:
-                e |= {"spearman_mean": round(_mean(v["rho"]), 4), "spearman_min": round(min(v["rho"]), 4)}
+                e |= {"spearman_mean": round(_mean(v["rho"]), 6), "spearman_min": round(min(v["rho"]), 6)}
             if v["jtop"]:
-                e["jaccard_top_mean"] = round(_mean(v["jtop"]), 4)
+                e["jaccard_top_mean"] = round(_mean(v["jtop"]), 6)
             if v["jbot"]:
-                e["jaccard_bottom_mean"] = round(_mean(v["jbot"]), 4)
+                e["jaccard_bottom_mean"] = round(_mean(v["jbot"]), 6)
             entry[pair] = e
         if mapback:
             entry["mapback_max_abs_auroc_delta"] = round(max(mapback), 5)
@@ -397,7 +548,7 @@ def main(argv: list[str] | None = None) -> int:
                 for name, y, pred in (("tp", 1, 1), ("fp", 0, 1), ("fn", 1, 0), ("tn", 0, 0))
             }
         entry["agreement"] = {
-            f"{probes[i]}+{probes[j]}": round(sum(1 for r in rows if r[f"{probes[i]}_pred"] == r[f"{probes[j]}_pred"]) / len(rows), 4)
+            f"{probes[i]}+{probes[j]}": round(sum(1 for r in rows if r[f"{probes[i]}_pred"] == r[f"{probes[j]}_pred"]) / len(rows), 6)
             for i in range(len(probes)) for j in range(i + 1, len(probes))
         }
         numbers["robustness"][p.stem.removeprefix("errors_")] = entry
@@ -409,16 +560,18 @@ def main(argv: list[str] | None = None) -> int:
             if "spearman_length" in r:
                 rhos[r["probe"]].append((abs(r["spearman_length"]), r["layer"]))
         numbers.setdefault("length_proxy", {})[p.stem.removeprefix("lengthproxy_")] = {
-            "word_count_only_auroc": None if baseline is None else round(baseline["auroc_test"], 4),
+            "word_count_only_auroc": None if baseline is None else round(baseline["auroc_test"], 6),
             "bucketed_auroc": [
                 {"probe": r["probe"], "bucket": r["bucket"], "n": r["n"], "word_range": r["word_range"],
-                 "auroc": None if r["auroc_test"] is None else round(r["auroc_test"], 4)}
+                 "auroc": None if r["auroc_test"] is None else round(r["auroc_test"], 6)}
                 for r in recs if "bucket" in r
             ],
             "abs_spearman_length": {
                 probe: {
-                    "mean": round(_mean(x for x, _ in v), 4), "max": round(max(x for x, _ in v), 4),
+                    "mean": round(_mean(x for x, _ in v), 6), "max": round(max(x for x, _ in v), 6),
                     "max_layer": max(v)[1], "layers": len(v),
+                    "mid_mean": round(_mean(x for x, layer in v if MID_LO <= layer <= MID_HI), 6)
+                    if any(MID_LO <= layer <= MID_HI for _, layer in v) else None,
                 }
                 for probe, v in rhos.items()
             },
@@ -432,19 +585,66 @@ def main(argv: list[str] | None = None) -> int:
         mids = {}
         for probe, rows in by_probe.items():
             mids[probe] = [
-                round(_mean(r["auroc_per_seed"][i] for r in rows if MID_LO <= r["layer"] <= MID_HI), 4)
+                round(_mean(r["auroc_per_seed"][i] for r in rows if MID_LO <= r["layer"] <= MID_HI), 6)
                 if any(MID_LO <= r["layer"] <= MID_HI for r in rows) else None
                 for i in range(len(seeds))
             ]
         worst = max(recs, key=lambda r: r["std"])
         numbers.setdefault("seed_stability", {})[p.stem.removeprefix("seedstability_")] = {
             "seeds": seeds,
-            "max_std": round(worst["std"], 4),
+            "max_std": round(worst["std"], 6),
             "max_std_at": [worst["probe"], worst["layer"]],
-            "mean_std": round(_mean(r["std"] for r in recs), 4),
-            "mean_hm_ci_width": round(_mean(r["hm_ci_width_canonical"] for r in recs), 4),
+            "mean_std": round(_mean(r["std"] for r in recs), 6),
+            "mean_hm_ci_width": round(_mean(r["hm_ci_width_canonical"] for r in recs), 6),
             "mid_layer_mean_per_seed": mids,
         }
+
+    # ---------- cross-dataset transfer (Tier 3) ----------
+    numbers["transfer"] = {}
+    for p in sorted(metrics.glob("transfer_*.jsonl")):
+        recs = _records(p)
+        meta = recs[0].get("meta", {})
+        entry = {
+            "source": meta.get("source_dataset"),
+            "target": meta.get("target_dataset"),
+            "n_test": meta.get("n_test"),
+            "n_pos_test": meta.get("n_pos_test"),
+            "length_baseline_auroc": None if meta.get("length_baseline_auroc") is None else round(meta["length_baseline_auroc"], 6),
+            "probes": {},
+        }
+        for probe in TRAINABLE:
+            rows = sorted((r for r in recs if r.get("probe") == probe), key=lambda r: r["layer"])
+            if not rows:
+                continue
+            band = [r for r in rows if MID_LO <= r["layer"] <= MID_HI] or rows
+            terciles = [t for r in band for t in r.get("auroc_length_tercile", []) if t is not None]
+            peak = max(rows, key=lambda r: r["auroc_transfer"])
+            entry["probes"][probe] = {
+                "layers": len(rows),
+                "mid_layer_mean_transfer": round(_mean(r["auroc_transfer"] for r in band), 6),
+                "mid_layer_mean_native": round(_mean(r["auroc_native"] for r in band), 6),
+                "mid_layer_mean_delta": round(_mean(r["delta"] for r in band), 6),
+                "mean_transfer_all_layers": round(_mean(r["auroc_transfer"] for r in rows), 6),
+                "min_transfer": round(min(r["auroc_transfer"] for r in rows), 6),
+                "layers_transfer_at_least_0_7": sum(1 for r in rows if r["auroc_transfer"] >= 0.7),
+                "peak_layer": peak["layer"],
+                "peak_transfer": round(peak["auroc_transfer"], 6),
+                "peak_ci": [round(peak["ci95_lo"], 6), round(peak["ci95_hi"], 6)],
+                "cosine_mean": round(_mean(r["cosine_original"] for r in rows), 6),
+                "cosine_min": round(min(r["cosine_original"] for r in rows), 6),
+                "cosine_max": round(max(r["cosine_original"] for r in rows), 6),
+                "cosine_mid_layer_mean": round(_mean(r["cosine_original"] for r in band), 6),
+                "spearman_mid_layer_mean": round(_mean(r["spearman"] for r in band), 6),
+                "jaccard_top_mid_layer_mean": round(_mean(r["jaccard_top"] for r in band), 6),
+                "jaccard_bottom_mid_layer_mean": round(_mean(r["jaccard_bottom"] for r in band), 6),
+                "layers_top_below_bottom": sum(1 for r in rows if r["jaccard_top"] < r["jaccard_bottom"]),
+                "abs_spearman_length_mid_mean": (
+                    round(_mean(abs(r["spearman_length"]) for r in band), 6) if all("spearman_length" in r for r in band) else None
+                ),
+                "tercile_mid_mean": round(_mean(terciles), 6) if terciles else None,
+                "tercile_mid_min": round(min(terciles), 6) if terciles else None,
+            }
+        numbers["transfer"][p.stem.removeprefix("transfer_")] = entry
 
     # ---------- robustness_summary.md ----------
     lines = ["# Robustness summary (generated)\n"]
@@ -483,12 +683,25 @@ def main(argv: list[str] | None = None) -> int:
     _write(out / "numbers.json", json.dumps(numbers, indent=2, sort_keys=True) + "\n")
 
     # ---------- LaTeX tables for report/paper ----------
-    primary = next((s for s in auroc_records if _split_pooling_fit(s) == ("last_token", "all")), None)
+    def _first_stem(dataset: str) -> str | None:
+        return next((s for s in auroc_records if _dataset_of(s) == dataset and _split_pooling_fit(s) == ("last_token", "all")), None)
+
+    primary = _first_stem("RQ")
     if primary is not None:
         _latex_auroc(auroc_records[primary], primary)
         _latex_robustness(numbers, primary)
     _latex_alignment(numbers)
     _latex_errors(numbers)
+    if _first_stem("SRAQ") is not None:
+        _latex_sraq(numbers, auroc_records)
+        _latex_robustness(
+            numbers,
+            _first_stem("SRAQ"),
+            filename="tab_sraq_robustness.tex",
+            caption=r"Robustness checks on SRAQ (last-token representations, test split).",
+            label="tab:sraq-robustness",
+        )
+    _latex_transfer(numbers)
 
     print(f"report assets written to {out} ({len(list(out.iterdir()))} files); LaTeX tables in {LATEX_TABLES}")
     return 0

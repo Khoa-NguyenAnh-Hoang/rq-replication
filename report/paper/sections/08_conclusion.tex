@@ -5,7 +5,7 @@
 \section{Conclusion}
 \label{sec:conclusion}
 
-We replicated the two central claims of Yao et al.~\cite{yao2026rhetorical}
+We replicated the central claims of Yao et al.~\cite{yao2026rhetorical}
 at 4B scale on the RQ dataset. First, rhetorical intent is linearly decodable
 from Qwen3-4B representations: trained probes reach a test AUROC of 0.867 at
 an intermediate layer, with signal already present at the embedding output,
@@ -17,22 +17,35 @@ nearly as well at its best layer, points somewhere else (cosine 0.52), and
 the top of the ranking overlaps less than the bottom for every probe pair.
 Mean pooling, unhelpful in the original, is a clear loss at this scale.
 
+The original's second dataset and its cross-dataset analysis replicate in
+the same qualitative sense. On SRAQ the probes are well above chance (band
+mean 0.788 for logistic) and beat diffMean only marginally (0.779), with
+diffMean about half-aligned with them (cosine 0.50). A direction learned on
+one dataset still ranks the other dataset's examples---band AUROC 0.763
+into SRAQ against 0.788 for SRAQ's own probe, and 0.714 into RQ against
+0.825---while the two datasets' versions of a trained probe are only weakly
+aligned (mean cosine 0.14): a linear component shared in part, as the
+original puts it.
+
 \textbf{Limitations.}
-The replication covers one model, one dataset, one formulation, three seeds;
-the original's cross-dataset transfer analysis is not attempted. Probe
-hyperparameters are the released code's defaults, which the paper does not
-state. Single-layer AUROC values carry training-seed noise that the analytic
-interval does not cover, so all layer-level statements are band-level. Peak
-layers are selected on the test split and are optimistic. And the standing
-restriction of the original applies unchanged: a linear probe demonstrates
-decodability, not use---nothing here shows that the model exploits these
-directions when it answers.
+The replication covers one model, two datasets (SRAQ in its Paragraph
+formulation only), three seeds. Probe hyperparameters are the released
+code's defaults, which the paper does not state. Single-layer AUROC values
+carry training-seed noise that the analytic interval does not cover, so all
+layer-level statements are band-level. Peak layers are selected on the test
+split and are optimistic. On SRAQ, length alone reaches AUROC 0.676 and the
+dataset has a fifth of RQ's rows, so its results are the least secure here.
+And the standing restriction of the original applies unchanged: a linear
+probe demonstrates decodability, not use---nothing here shows that the
+model exploits these directions when it answers, within a dataset or across
+two.
 
 \textbf{Future work.}
-The two natural extensions are the ones excluded here for scale: a second
-model (the original's appendix suggests Qwen3-8B behaves consistently) and
-cross-dataset transfer with SRAQ, which would test the alignment claims
-under distribution shift. Within this setup, seed-averaged probe curves and
+The natural extensions are the ones left out here: a second model (the
+original's appendix suggests Qwen3-8B behaves consistently), SRAQ's
+full-turn formulation, and the original's qualitative comparison of which
+examples each dataset's diffMean direction favours. Within this setup,
+seed-averaged probe curves and
 a steer-free intervention test of whether the identified directions matter
 for the model's own question generation would strengthen the decodability
 versus use distinction.

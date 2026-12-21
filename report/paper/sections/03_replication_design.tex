@@ -6,13 +6,15 @@
 \label{sec:design}
 
 \textbf{What is replicated, and at what scale.}
-The design follows the original paper's main analysis for one
-dataset--model setting: the RQ dataset~\cite{zhuang2020rq}, one decoder-only
-model (Qwen3-4B~\cite{yang2025qwen3}, fp16), last-token and mean-pooled
-representations from all layers, per-layer PCA-64, and the three linear
-probes. What is deliberately out of scope is the cross-dataset transfer
-analysis (SRAQ~\cite{ikumariegbe2025sraq}) and everything that requires
-generation, such as the original's steering appendix. Table~\ref{tab:design}
+The design follows the original paper's main analysis on one model: the RQ
+dataset~\cite{zhuang2020rq} as the main setting, and the original's second
+dataset, SRAQ~\cite{ikumariegbe2025sraq}, for its cross-dataset analysis; one
+decoder-only model (Qwen3-4B~\cite{yang2025qwen3}, fp16), last-token and
+mean-pooled representations from all layers, per-layer PCA-64, and the three
+linear probes. What is deliberately out of scope is everything that requires
+generation, such as the original's steering appendix, and SRAQ's full-turn
+formulation, which the original reports in an appendix.
+Table~\ref{tab:design}
 lists component by component what changes and what does not. The consequence
 of the smaller model is stated up front: every comparison below is a
 qualitative replication---orderings, trends, dissociations---and no absolute
@@ -26,6 +28,17 @@ is the main setting, as in the original. The CSV's checksum is verified at
 every load, and the shipped split names are mapped at load time because the
 released probe code crashes on the shipped \texttt{dev} label (it expects
 \texttt{validation}), a bug we repaired rather than worked around.
+
+\textbf{Second dataset.}
+SRAQ contains 971 paragraphs, 609 of them labelled rhetorical, in the
+published 384/103/484 train/validation/test split. We use the
+\emph{paragraph} formulation, the original's main setting for this dataset,
+and leave the labels and the split untouched. The public release is a
+sequence of pretty-printed JSON objects with string labels rather than one
+object per line, so a conversion script downloads it at a pinned commit,
+checks the SHA-256 of every file and writes an RQ-schema CSV whose own
+checksum is verified at every load. Both datasets then run through the same
+pipeline and differ only in the dataset block of the configuration.
 
 \textbf{Probes and hyperparameters.}
 diffMean is the unit-normalised difference of train-split class means; the

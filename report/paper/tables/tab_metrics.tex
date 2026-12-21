@@ -17,6 +17,7 @@ Cosine & angle between unit-normalized probe directions & per layer, PCA space \
 Spearman $\rho$ & rank agreement between two probes' scores & test split, bootstrap CI over examples ($B = 2000$, seed 0) \\
 Jaccard & overlap of the top/bottom-20\% ranked sets & $\frac{|A_p \cap B_p|}{|A_p \cup B_p|}$, threshold by \texttt{argpartition} \\
 Map-back check & $w_x = C^\top w_z$, $b_x = -\mu \cdot w_x$ & PCA-space AUROC recomputed in the original space \\
+Transfer & source probe mapped back and scored on the target's test split & nothing fitted on target rows; cosine between the source and the target direction \\
 Random-direction reference & AUROC of arbitrary unit directions in the same space & 500 directions per layer, seeded \\
 Length proxy & word count used as the score; $|\rho|(\text{score}, \text{words})$ & test split, tercile-restricted AUROC \\
 Seed stability & probe AUROC under seeds 42, 1, 2 & retrains per layer, weights not stored \\

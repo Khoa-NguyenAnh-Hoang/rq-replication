@@ -1,4 +1,4 @@
-# Kịch bản slide bảo vệ đồ án (15 phút, 16 slide) — Canva
+# Kịch bản slide bảo vệ đồ án (15 phút, 18 slide) — Canva
 
 Tài liệu này là **hướng dẫn dựng slide**, không phải slide. Bạn dựng trong Canva theo từng mục dưới đây: mỗi slide có tiêu đề, nội dung trên slide (tối đa 5 gạch đầu dòng), hình/bảng dùng sẵn, và kịch bản nói (~80 từ, nói khoảng 1 phút).
 
@@ -8,6 +8,9 @@ Tài liệu này là **hướng dẫn dựng slide**, không phải slide. Bạn
 - `fig1_auroc_last_token.png` — AUROC theo tầng (chính)
 - `fig2_alignment_last_token.png` — cosine giữa các probe
 - `fig3_auroc_mean_token.png` — AUROC khi gộp mean-token
+- `fig4_auroc_sraq.png` — AUROC theo tầng trên bộ dữ liệu thứ hai (SRAQ)
+- `fig5_transfer_rq_to_sraq.png` — chuyển giao: probe học từ RQ chấm điểm SRAQ
+- `fig6_transfer_cosine.png` — cosine giữa hướng của cùng một probe học ở hai bộ
 
 ## Bảng thuật ngữ Việt–Anh (dùng xuyên suốt)
 
@@ -24,6 +27,7 @@ Tài liệu này là **hướng dẫn dựng slide**, không phải slide. Bạn
 | pooling / last-token | gộp / token cuối | last-token = lấy vector của token cuối cùng |
 | confidence interval (CI) | khoảng tin cậy 95% | dải mờ quanh đường AUROC trong hình |
 | seed | giá trị ngẫu nhiên cố định | 42 là seed chính, kiểm tra thêm seed 1 và 2 |
+| cross-dataset transfer | chuyển giao giữa hai bộ dữ liệu | lấy hướng probe học từ bộ này, mang sang chấm điểm bộ kia; không học gì từ bộ đích |
 | fine-tune / steer | — | KHÔNG dùng: đồ án không huấn luyện lại hay can thiệp mô hình |
 
 ---
@@ -47,11 +51,12 @@ Tài liệu này là **hướng dẫn dựng slide**, không phải slide. Bạn
 2. Thiết kế tái lập
 3. Kết quả: 3 câu hỏi nghiên cứu
 4. Kiểm định độ chắc chắn (robustness)
-5. Kết luận & hạn chế
+5. Bộ dữ liệu thứ hai & chuyển giao giữa hai bộ
+6. Kết luận & hạn chế
 
 **Ảnh/bảng:** không cần.
 
-**Kịch bản:** "Trình bày của mình gồm năm phần. Phần một là động cơ và tóm tắt bài báo gốc. Phần hai là thiết kế tái lập: mình giữ nguyên quy trình gốc, đổi mô hình xuống 4B, và bổ sung các phép kiểm soát mà bản gốc không có. Phần ba là kết quả theo đúng ba câu hỏi nghiên cứu của bài báo. Phần bốn là phần mình tâm đắc nhất: kiểm tra xem kết quả có phụ thuộc vào cách chia dữ liệu PCA, độ dài câu, hay giá trị ngẫu nhiên không. Cuối cùng là kết luận và hạn chế."
+**Kịch bản:** "Trình bày của mình gồm sáu phần. Phần một là động cơ và tóm tắt bài báo gốc. Phần hai là thiết kế tái lập: mình giữ nguyên quy trình gốc, đổi mô hình xuống 4B, và bổ sung các phép kiểm soát mà bản gốc không có. Phần ba là kết quả theo đúng ba câu hỏi nghiên cứu của bài báo. Phần bốn là kiểm tra xem kết quả có phụ thuộc vào cách chia dữ liệu PCA, độ dài câu, hay giá trị ngẫu nhiên không. Phần năm là bộ dữ liệu thứ hai và phép chuyển giao giữa hai bộ. Cuối cùng là kết luận và hạn chế."
 
 ## Slide 3 — Câu hỏi tu từ là gì?
 
@@ -92,29 +97,30 @@ Tài liệu này là **hướng dẫn dựng slide**, không phải slide. Bạn
 - RQ2: probe có huấn luyện (logistic, hinge) có hơn diffMean không?
 - RQ3: hai probe có AUROC giống nhau có chỉ cùng MỘT hướng không?
 - Kết luận gốc: có — nhưng probe khác nhau tìm ra hướng KHÁC nhau
+- Bài gốc còn kiểm tra trên bộ dữ liệu thứ hai (SRAQ) và chuyển giao hướng giữa hai bộ
 
 **Ảnh/bảng:** có thể chụp Fig. 1/Fig. 2 của bài báo gốc (PDF trong repo, trang 159–160).
 
-**Kịch bản:** "Bài báo gốc đặt ba câu hỏi. Một: tín hiệu tu từ nằm ở tầng nào? Hai: probe có huấn luyện có tốt hơn hướng diffMean tính bằng hiệu hai trung bình lớp không? Ba — câu hay nhất — hai probe có điểm AUROC gần như nhau có thực sự tìm ra cùng một hướng trong không gian biểu diễn? Câu trả lời gốc là KHÔNG: logistic và hinge trùng nhau gần hoàn toàn, còn diffMean chỉ trùng một nửa. Đây là phân biệt giữa 'phân tách được' và 'cùng một biểu diễn' — phần mình kiểm tra kỹ nhất."
+**Kịch bản:** "Bài báo gốc đặt ba câu hỏi. Một: tín hiệu tu từ nằm ở tầng nào? Hai: probe có huấn luyện có tốt hơn hướng diffMean tính bằng hiệu hai trung bình lớp không? Ba — câu hay nhất — hai probe có điểm AUROC gần như nhau có thực sự tìm ra cùng một hướng trong không gian biểu diễn? Câu trả lời gốc là KHÔNG: logistic và hinge trùng nhau gần hoàn toàn, còn diffMean chỉ trùng một nửa. Đây là phân biệt giữa 'phân tách được' và 'cùng một biểu diễn' — phần mình kiểm tra kỹ nhất. Bài gốc còn làm thêm trên một bộ dữ liệu thứ hai và chuyển hướng probe từ bộ này sang bộ kia; đồ án cũng làm đủ hai phần đó."
 
 ## Slide 6 — Thiết kế tái lập
 
 **Trên slide:**
 - Mô hình: Qwen3-4B (fp16) — thay cho Qwen3-32B / Llama-3.3-70B
-- Dữ liệu: chỉ RQ (bỏ transfer SRAQ) — formulation `question_with_context`
+- Dữ liệu: RQ (4,997 câu Twitter) + SRAQ (971 đoạn thảo luận) — như hai bộ của bài gốc
 - Biểu diễn: 37 tầng × 2,560 chiều; last-token + mean-token; PCA-64 mỗi tầng
-- 3 probe × 2 kiểu fit PCA (toàn bộ dữ liệu / riêng tập train — kiểm tra rò rỉ) × 2 pooling = mọi tổ hợp chính đã chạy
+- 3 probe × 2 pooling; trên RQ thêm 2 kiểu fit PCA (toàn bộ dữ liệu / riêng tập train — kiểm tra rò rỉ)
 - Hyperparameters: dùng mặc định của `train.py` gốc + kiểm tra độ nhạy lr
 
 **Ảnh/bảng:** có thể chụp bảng `tab_design` trong `report/paper/tables/`.
 
-**Kịch bản:** "Mình giữ nguyên từng bước của quy trình gốc, chỉ hạ mô hình xuống 4B để chạy được trên Colab T4 miễn phí. Bộ dữ liệu giữ nguyên file gốc, kiểm tra checksum trước mỗi lần chạy. Mỗi tầng nén bằng PCA-64 — bài báo gốc có phụ lục chứng minh điều này gần như không mất thông tin. Với probe, mình tái sử dụng nguyên code gốc nhưng sửa 5 lỗi, trong đó có lỗi làm code gốc crash ngay trên dữ liệu gốc của chính nó."
+**Kịch bản:** "Mình giữ nguyên từng bước của quy trình gốc, chỉ hạ mô hình xuống 4B để chạy được trên Colab T4 miễn phí. Sau buổi báo cáo tiến độ, mình chạy thêm cả bộ dữ liệu thứ hai của bài gốc, SRAQ, bên cạnh bộ RQ. Dữ liệu giữ nguyên file gốc, kiểm tra checksum trước mỗi lần chạy. Mỗi tầng nén bằng PCA-64 — bài báo gốc có phụ lục chứng minh điều này gần như không mất thông tin. Với probe, mình tái sử dụng nguyên code gốc nhưng sửa 5 lỗi, trong đó có lỗi làm code gốc crash ngay trên dữ liệu gốc của chính nó."
 
 ## Slide 7 — Pipeline
 
 **Trên slide:**
-- Sơ đồ 7 bước: kiểm tra dữ liệu → trích xuất vector ẩn (GPU T4) → nén PCA → huấn luyện probe → đánh giá AUROC → đo độ thẳng hàng → phân tích lỗi
-- Ghi chú: chỉ bước trích xuất cần GPU; còn lại chạy CPU nội bộ ~40 phút
+- Sơ đồ 7 bước: kiểm tra dữ liệu → trích xuất vector ẩn (GPU T4) → nén PCA → huấn luyện probe → đánh giá AUROC → đo độ thẳng hàng → phân tích lỗi; thêm 1 bước cuối: chuyển giao hướng probe giữa hai bộ dữ liệu
+- Ghi chú: chỉ bước trích xuất cần GPU; còn lại chạy CPU nội bộ khoảng 1 giờ
 - Mỗi bước ghi đủ thông tin: seed, kiểu fit PCA, hash dữ liệu
 
 **Ảnh/bảng:** dán prompt dưới đây vào ChatGPT hoặc Gemini, lấy ảnh về và đưa thẳng vào Canva:
@@ -123,7 +129,7 @@ Tài liệu này là **hướng dẫn dựng slide**, không phải slide. Bạn
 Hãy vẽ một sơ đồ quy trình (flowchart) nằm ngang gồm 7 hộp bo tròn nối bằng mũi
 tên từ trái sang phải, dùng cho slide thuyết trình nền trắng. Thứ tự 7 hộp:
 
-1. "Kiểm tra dữ liệu" — ghi chú nhỏ: 4,997 câu hỏi Twitter
+1. "Kiểm tra dữ liệu" — ghi chú nhỏ: 4,997 câu hỏi Twitter + 971 đoạn SRAQ
 2. "Trích xuất vector ẩn" — NỀN XANH DƯƠNG ĐẬM, chữ trắng, nhãn nhỏ dưới hộp:
    "GPU · Colab T4 · 5–7 phút"
 3. "Nén PCA-64 (từng tầng)" — nhãn nhỏ: "CPU"
@@ -139,7 +145,7 @@ lập — chỉ 1/7 bước cần GPU"; mọi chữ ≥ 14pt. Xuất PNG tỷ l�
 ảnh được, cho mình code SVG hoàn chỉnh để mở bằng trình duyệt rồi chụp màn hình.
 ```
 
-**Kịch bản:** "Toàn bộ pipeline gồm bảy bước. Bước cần GPU duy nhất là trích xuất vector ẩn: đẩy 4,997 câu qua mô hình, lấy vector ẩn ở cả 37 tầng — mất khoảng 5–7 phút trên T4. Sau đó mọi bước đều chạy CPU: PCA nén từng tầng xuống 64 chiều, huấn luyện 3 probe × 37 tầng, đánh giá AUROC trên test, đo độ thẳng hàng giữa các probe, và chạy các phép kiểm soát. Mỗi bước ghi đủ thông tin — seed, kiểu fit PCA, hash dữ liệu — nên mỗi con số trong báo cáo đều truy được về nguồn."
+**Kịch bản:** "Toàn bộ pipeline gồm bảy bước. Bước cần GPU duy nhất là trích xuất vector ẩn: đẩy 4,997 câu qua mô hình, lấy vector ẩn ở cả 37 tầng — mất khoảng 5–7 phút trên T4. Sau đó mọi bước đều chạy CPU: PCA nén từng tầng xuống 64 chiều, huấn luyện 3 probe × 37 tầng, đánh giá AUROC trên test, đo độ thẳng hàng giữa các probe, và chạy các phép kiểm soát. Cùng pipeline đó chạy nguyên bản cho bộ dữ liệu thứ hai, rồi thêm một bước chuyển giao hướng probe giữa hai bộ. Mỗi bước ghi đủ thông tin — seed, kiểu fit PCA, hash dữ liệu — nên mỗi con số trong báo cáo đều truy được về nguồn."
 
 ## Slide 8 — Ba probe và các phép đo
 
@@ -226,39 +232,70 @@ lập — chỉ 1/7 bước cần GPU"; mọi chữ ≥ 14pt. Xuất PNG tỷ l�
 
 **Kịch bản:** "Kiểm soát cuối cùng là phần trung thực nhất. Mình huấn luyện lại toàn bộ 37 tầng với ba giá trị ngẫu nhiên khác nhau. Trung bình vùng giữa gần như không đổi: 0.825, 0.820, 0.798 — kết luận theo vùng chắc chắn. Nhưng nhìn từng tầng riêng lẻ: có tầng mà ba seed cho 0.84, 0.83 và 0.61 — độ lệch chuẩn 0.133, lớn hơn cả khoảng tin cậy 0.056. Bài học phương pháp: khoảng tin cậy Hanley–McNeil chỉ đo nhiễu lấy mẫu, không đo nhiễu huấn luyện. Vì vậy mọi kết luận của đồ án đều nói theo vùng tầng, không theo tầng đơn."
 
-## Slide 15 — Khác biệt với gốc & hạn chế
+## Slide 15 — Bộ dữ liệu thứ hai: SRAQ (~45 giây)
+
+**Trên slide:**
+- SRAQ: 971 đoạn văn bản thảo luận (384 train / 103 validation / 484 test), 609 nhãn tu từ
+- AUROC tầng 0 đã 0.68; không tầng nào dưới 0.5
+- Vùng giữa (tầng 13–25): logistic 0.788, hinge 0.780, diffMean 0.779
+- diffMean lệch nửa hướng so với probe có huấn luyện (cosine 0.50 / 0.51); top-20% chồng lấn ít hơn bottom-20% ở mọi cặp
+- ⚠ Độ dài là tín hiệu nền mạnh: riêng số từ đã đạt AUROC 0.676
+
+**Ảnh/bảng:** `fig4_auroc_sraq.png` (2/3 slide) + bảng `tab_sraq` thu nhỏ góc phải.
+
+**Kịch bản (~95 từ):** "Đây là phần thêm sau buổi báo cáo tiến độ: bộ dữ liệu thứ hai của bài báo gốc, SRAQ — 971 đoạn thảo luận. Kết quả lặp lại đúng điều bài gốc mô tả cho bộ này. Probe đều trên ngẫu nhiên ngay từ tầng đầu, nhưng hai probe có huấn luyện chỉ hơn diffMean một chút: 0.788 so với 0.779 ở vùng giữa. diffMean chỉ trùng nửa hướng với hai probe kia — cosine khoảng 0.5, đúng con số bài gốc báo cáo. Và phần 'câu tu từ nhất' vẫn được xếp khác nhau giữa các probe. Một điểm cần nói thẳng: ở bộ này độ dài là tín hiệu nền mạnh — chỉ đếm số từ đã đạt 0.676 — nên mình không tách probe khỏi độ dài ở SRAQ."
+
+**Nếu bị hỏi "vậy trên SRAQ probe có chỉ học độ dài không?":** trong từng nhóm độ dài của tập test (ngắn / vừa / dài), probe logistic ở tầng đỉnh vẫn đạt 0.804 / 0.736 / 0.828; nhưng vì nền độ dài cao (0.676 so với 0.576 trên RQ), đồ án không đưa ra kết luận tách probe khỏi độ dài trên bộ này. Nếu hỏi về mean pooling trên SRAQ: chỉ tốt ở tầng đầu (0.797 ở tầng 3), giữa mô hình không ổn định (có tầng xuống 0.33) — cùng dạng như bài gốc.
+
+## Slide 16 — Chuyển giao giữa hai bộ dữ liệu (~45 giây)
+
+**Trên slide:**
+- Lấy hướng probe học từ bộ NÀY → chấm điểm bộ KIA (chỉ tập test); không học gì từ bộ đích
+- RQ → SRAQ: 0.763 / 0.767 / 0.795 (logistic / hinge / diffMean) so với probe riêng của SRAQ 0.788 / 0.780 / 0.779
+- SRAQ → RQ: 0.714 / 0.697 / 0.748 so với 0.825 / 0.825 / 0.771
+- Cùng một probe học ở hai bộ: hai hướng gần vuông góc — cosine 0.14 (logistic), 0.13 (hinge), 0.37 (diffMean)
+- ⇒ đúng bài gốc: giảm một chút, vẫn 0.7–0.8 — hai bộ chỉ chia sẻ MỘT PHẦN thành phần tuyến tính
+
+**Ảnh/bảng:** `fig5_transfer_rq_to_sraq.png` (trái, cắt lấy ô trên cùng nếu cần gọn) + `fig6_transfer_cosine.png` (phải); hoặc bảng `tab_transfer`.
+
+**Kịch bản (~95 từ):** "Phép cuối cùng theo bài báo gốc: lấy hướng probe học từ bộ dữ liệu này, mang sang chấm điểm bộ dữ liệu kia — không học thêm gì từ bộ đích. Hướng học từ RQ sang SRAQ vẫn đạt 0.76 đến 0.80, chỉ giảm khoảng 0.01–0.03 so với probe riêng của SRAQ. Ngược lại, hướng từ SRAQ sang RQ giảm rõ hơn với hai probe có huấn luyện, còn khoảng 0.70–0.71. Điểm thú vị nhất: cùng một probe nhưng học ở hai bộ thì hai hướng gần như vuông góc — cosine chỉ 0.13–0.14. Tức là hai bộ chia sẻ một thành phần tuyến tính chung, nhưng chỉ một phần — đúng kết luận của bài gốc."
+
+**Nếu bị hỏi thêm:** (a) diffMean chuyển giao tốt bằng hoặc hơn hai probe có huấn luyện ở cả hai chiều; (b) chuyển giao vào SRAQ không độc lập với độ dài — điểm của probe RQ trên SRAQ vẫn theo độ dài (|ρ| 0.44–0.61 ở vùng giữa); (c) cosine 0.13–0.14 của probe có huấn luyện thấp hơn khoảng 0.2–0.4 mà bài gốc báo cáo.
+
+## Slide 17 — Khác biệt với gốc & hạn chế
 
 **Trên slide:**
 - Giá trị tuyệt đối không so sánh được: 4B vs 32B/70B — chỉ so HÌNH DẠNG
 - PCA fit: bản gốc fit trên tất cả dòng (mâu thuẫn với phụ lục chính nó) → mình chạy cả 2 biến thể; trung bình vùng tầng lệch ≤0.015
-- Hạn chế: 1 mô hình, 1 dataset, 3 seed; không transfer; hyperparameters của gốc không được công bố
+- SRAQ: nhỏ (384 dòng train), độ dài là tín hiệu nền (0.676); dữ liệu gốc có 10 đoạn nằm cả ở train lẫn test (22/484 dòng test) — đồ án giữ nguyên nhãn và cách chia, chỉ ghi nhận
+- Hạn chế: 1 mô hình, 2 dataset, 3 seed; hyperparameters của gốc không được công bố
 - Không bao giờ có claim nhân quả: probe chỉ chứng minh "đọc được", không chứng minh "mô hình dùng"
 
 **Ảnh/bảng:** bảng `tab_deviations` (chụp).
 
-**Kịch bản:** "Vài điểm khác với gốc cần nói thẳng. Một, mình không so số tuyệt đối với 32B — chỉ so hình dạng và thứ tự. Hai, phát hiện thêm của đồ án: code gốc fit PCA trên cả dòng test, mâu thuẫn với phụ lục của chính bài báo; mình chạy cả hai biến thể, và may mắn là trung bình vùng tầng chỉ lệch dưới 0.015 — dù có những tầng đơn lẻ lệch tới 0.2. Hạn chế rõ ràng nhất: một mô hình, một dataset. Và giới hạn vào bản thân phép probe: nó chứng minh thông tin nằm trong vector, không chứng minh mô hình có dùng nó."
+**Kịch bản:** "Vài điểm khác với gốc cần nói thẳng. Một, mình không so số tuyệt đối với 32B — chỉ so hình dạng và thứ tự. Hai, phát hiện thêm của đồ án: code gốc fit PCA trên cả dòng test, mâu thuẫn với phụ lục của chính bài báo; mình chạy cả hai biến thể, và may mắn là trung bình vùng tầng chỉ lệch dưới 0.015 — dù có những tầng đơn lẻ lệch tới 0.2. Hạn chế rõ ràng nhất: một mô hình duy nhất. Bộ SRAQ nhỏ — chỉ 384 dòng train — và dữ liệu gốc của nó có những đoạn lặp lại cả ở train lẫn test; mình giữ nguyên dữ liệu như bài gốc và ghi rõ điều đó trong báo cáo. Và giới hạn vào bản thân phép probe: nó chứng minh thông tin nằm trong vector, không chứng minh mô hình có dùng nó."
 
-## Slide 16 — Kết luận
+## Slide 18 — Kết luận
 
 **Trên slide:**
-- ✔ RQ1: tín hiệu tu từ giải mã được ở 4B — cùng hình dạng tầng như gốc
-- ✔ RQ2: trained > diffMean ở mọi tầng
+- ✔ RQ1 + RQ2: tín hiệu tu từ giải mã được ở 4B, cùng hình dạng tầng như gốc; trained > diffMean (RQ: mọi tầng; SRAQ: chỉ hơn một chút — như bài gốc)
 - ✔ RQ3: AUROC giống nhau ≠ cùng hướng (0.922 vs 0.52) — kết luận gốc giữ vững ở quy mô nhỏ
-- ✔ Pipeline: 77 test, mọi số truy được về nguồn, checklist tái lập trong repo
+- ✔ SRAQ + chuyển giao: cùng dạng ở bộ dữ liệu thứ hai; chuyển giao giữa hai bộ 0.70–0.80 dù hai hướng gần vuông góc (0.13–0.14)
+- ✔ Pipeline: 95 test, mọi số truy được về nguồn, checklist tái lập trong repo
 - Câu chốt: "rhetorical intent is encoded heterogeneously" — nhất quán từ 4B đến 70B
 
 **Ảnh/bảng:** không cần; hoặc icon checkmark.
 
-**Kịch bản (~90 từ, chậm lại ở câu cuối):** "Tổng kết. Ba câu hỏi nghiên cứu đều có câu trả lời ở quy mô 4B, và cả ba đều nhất quán với bài báo gốc: tín hiệu tu từ tuyến tính giải mã được, tập trung ở token cuối; probe có huấn luyện tốt hơn diffMean; và quan trọng nhất — các probe có AUROC tương đương không cùng chỉ vào một hướng, với khoảng cách cosine 0.922 so với 0.52. Toàn bộ pipeline có 77 test, mọi con số truy ngược được về artifact. Hạn chế lớn nhất là quy mô và một dataset. Xin cảm ơn thầy cô và các bạn — mình sẵn sàng nhận câu hỏi."
+**Kịch bản (~100 từ, chậm lại ở câu cuối):** "Tổng kết. Ba câu hỏi nghiên cứu đều có câu trả lời ở quy mô 4B, và cả ba đều nhất quán với bài báo gốc: tín hiệu tu từ tuyến tính giải mã được, tập trung ở token cuối; probe có huấn luyện tốt hơn diffMean; và quan trọng nhất — các probe có AUROC tương đương không cùng chỉ vào một hướng, cosine 0.922 so với 0.52. Điều này giữ nguyên trên bộ dữ liệu thứ hai, và hướng probe chuyển giao được giữa hai bộ ở mức 0.70 đến 0.80 dù hai hướng gần như vuông góc. Toàn bộ pipeline có 95 test, mọi con số truy ngược được về artifact. Hạn chế lớn nhất là quy mô mô hình. Xin cảm ơn thầy cô và các bạn — mình sẵn sàng nhận câu hỏi."
 
 ---
 
 ## Checklist trước khi dựng
 
 1. [ ] Chạy `uv run python scripts/make_report_assets.py` và lấy số từ `report/assets/numbers.json` (đừng chép số từ file này nếu đã chạy lại pipeline).
-2. [ ] Dựng 16 slide theo thứ tự trên; mỗi slide ≤ 5 gạch đầu dòng, cỡ chữ ≥ 24.
-3. [ ] Ba hình trong `report/paper/figures/` — tải lên Canva nguyên bản PNG (150 dpi, nền trắng).
+2. [ ] Dựng 18 slide theo thứ tự trên; mỗi slide ≤ 5 gạch đầu dòng, cỡ chữ ≥ 24.
+3. [ ] Sáu hình trong `report/paper/figures/` — tải lên Canva nguyên bản PNG (150 dpi, nền trắng).
 4. [ ] Mỗi slide số: ghi nguồn nhỏ ở góc (vd. "tab_auroc, L28").
-5. [ ] Tập nói với đồng hồ: 16 slide — slide 2 (mục lục) nói trong 20 giây, slide 4 trong 40 giây, các slide còn lại ~55 giây, cộng 2 phút dự phòng ≈ 15 phút. Slide 11 và 14 là hai slide dài nhất — bớt chỗ khác nếu thiếu giờ.
-6. [ ] Chuẩn bị trước câu trả lời cho 3 câu hỏi dễ bị hỏi: (a) "Sao không chạy 32B?" — T4 16GB không đủ; bài báo gốc có phụ lục xác nhận xu hướng giữ nguyên ở mô hình nhỏ; (b) "PCA fit trên cả test có phải leakage?" — có, nên mình chạy thêm biến thể fit-train; kết luận vùng tầng không đổi; (c) "Probe tìm ra hướng = mô hình dùng hướng đó?" — không, đó là giới hạn T1, bài gốc cũng dừng ở đó.
+5. [ ] Tập nói với đồng hồ: 18 slide — slide 2 (mục lục) nói trong 20 giây, slide 4 trong 40 giây, slide 15–16 (SRAQ, chuyển giao) trong 45 giây mỗi slide, các slide còn lại ~50 giây ≈ 14 phút, chưa kể dự phòng. Slide 11 và 14 là hai slide dài nhất — nếu thiếu giờ, gộp slide 15 và 16 thành một slide (bỏ hình AUROC của SRAQ, giữ hình cosine).
+6. [ ] Chuẩn bị trước câu trả lời cho 4 câu hỏi dễ bị hỏi: (a) "Sao không chạy 32B?" — T4 16GB không đủ; bài báo gốc có phụ lục xác nhận xu hướng giữ nguyên ở mô hình nhỏ; (b) "PCA fit trên cả test có phải leakage?" — có, nên mình chạy thêm biến thể fit-train; kết luận vùng tầng không đổi; (c) "Probe tìm ra hướng = mô hình dùng hướng đó?" — không, giới hạn này được nêu trong phần Hạn chế của báo cáo, bài gốc cũng dừng ở đó; (d) "Trên SRAQ probe có chỉ học độ dài không?" — riêng độ dài đã đạt 0.676, nên đồ án không kết luận tách probe khỏi độ dài ở bộ này; trong từng nhóm độ dài probe vẫn đạt 0.73–0.83 ở tầng đỉnh.
 7. [ ] Biên dịch file LaTeX trên Overleaf trước (báo cáo phải khớp số với slide).

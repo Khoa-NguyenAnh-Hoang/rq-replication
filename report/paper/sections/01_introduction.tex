@@ -36,7 +36,7 @@ interesting result. Which of the two happens is an empirical question, and
 either outcome is reportable as long as the pipeline is verified.
 
 % --- Contributions ---
-This paper makes four contributions:
+This paper makes five contributions:
 
 \begin{enumerate}
     \item \textbf{A verified partial replication at 4B scale.} The released
@@ -55,13 +55,18 @@ This paper makes four contributions:
           separate the test classes by up to $\pm 0.2$ AUROC. We therefore read
           the control against a random-direction reference, which the real probe
           beats at 36 of 37 layers (Section~\ref{sec:results}).
+    \item \textbf{A second dataset and the transfer test.} The same pipeline
+          runs on the original's second dataset, SRAQ, and probe directions are
+          transferred between the two datasets in both directions with nothing
+          fitted on target rows
+          (Sections~\ref{sec:res:sraq} and~\ref{sec:res:transfer}).
     \item \textbf{Traceable numbers.} Every measured number in this paper comes
           from a generated table backed by metric records, and the pipeline is
-          covered by 77 tests (Section~\ref{sec:repro}).
+          covered by 95 tests (Section~\ref{sec:repro}).
 \end{enumerate}
 
 % --- Research questions ---
-We organise the study around the original paper's three questions, asked at our
+We organise the study around the original paper's questions, asked at our
 scale:
 \begin{itemize}
     \item \textbf{RQ1 (decodability).} At which layers is rhetorical intent
@@ -71,6 +76,9 @@ scale:
           hinge) outperform the training-free diffMean direction?
     \item \textbf{RQ3 (alignment).} Do probes with similar AUROC find the same
           direction, or different ones?
+    \item \textbf{RQ4 (second dataset and transfer).} Do RQ1--RQ3 hold on
+          SRAQ, and does a direction learned on one dataset still rank the
+          other dataset's examples?
 \end{itemize}
 
 % --- Structure ---

@@ -206,10 +206,11 @@ def run_transfer(
     fig3 = fig3_transfer(
         jsonl_path, Path("outputs/figures") / f"fig3_transfer_{tag}.png", title=f"Cross-dataset transfer ({title_scope})"
     )
+    # the cosine panel is narrower: name the datasets and model only, or the title is clipped
     fig4 = fig4_transfer_cosine(
         jsonl_path,
         Path("outputs/figures") / f"fig4_transfer_cosine_{tag}.png",
-        title=f"Source vs target direction cosine ({title_scope})",
+        title=f"Source vs target direction cosine ({cfg.dataset.name} → {target_cfg.dataset.name}, {cfg.model.checkpoint.split('/')[-1]})",
     )
 
     log(f"transfer {cfg.dataset.name} -> {target_cfg.dataset.name}: "

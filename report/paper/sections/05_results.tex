@@ -7,7 +7,9 @@
 
 All numbers below are test-split results on the RQ dataset (1,000 examples,
 457 rhetorical / 543 informational) with PCA fitted on all rows unless stated
-otherwise; the primary setting is last-token pooling. Every measured table is
+otherwise; the primary setting is last-token pooling.
+Sections~\ref{sec:res:sraq} and~\ref{sec:res:transfer} add the second dataset.
+Every measured table is
 generated from the metric records, and every number traces to
 \texttt{report/assets/numbers.json}.
 
@@ -161,7 +163,7 @@ claims are the robust ones.
 \label{sec:res:errors}
 
 At the logistic peak layer (28), thresholding the score at 0 gives accuracy
-0.773 for logistic and hinge, 0.700 for diffMean
+0.773 for logistic, 0.767 for hinge and 0.700 for diffMean
 (Table~\ref{tab:errors}). The probes agree with each other in the same
 pattern as their directions: logistic and hinge make the same prediction on
 91.4\% of test examples, diffMean pairs on 70.9\% and 79.3\%, and all three
@@ -172,6 +174,136 @@ average 27.5 words against 28.9 for rhetorical examples, and its false
 positives 28.2 against 26.6 for informational examples.
 
 \input{tables/tab_errors}
+
+\subsection{Second dataset: SRAQ}
+\label{sec:res:sraq}
+
+The original's second dataset asks whether the within-dataset findings
+survive a change of domain, of input length and of label balance (609 of 971
+paragraphs rhetorical, against 2,332 of 4,997 on RQ). We run the identical
+pipeline on SRAQ's Paragraph formulation with the published-protocol PCA;
+Table~\ref{tab:sraq} and Figure~\ref{fig:sraq} give the last-token result.
+Every pattern the original reports for SRAQ is present at 4B.
+
+\textbf{Decodability and probe comparison.}
+AUROC is 0.680--0.684 for all three probes at the embedding output and no
+layer falls below 0.5. Band means are 0.788 (logistic), 0.780 (hinge) and
+0.779 (diffMean), with peaks of 0.814, 0.813 and 0.808. Unlike on RQ, the
+trained probes beat diffMean only marginally: by 0.009 and 0.001 in the band
+(RQ: 0.054 for both), although they stay above it at 26 and 23 of the 37
+layers. This is the original's own SRAQ finding, that its trained
+classifiers ``provide only small improvements over the diffMean direction''.
+
+\textbf{Alignment.}
+The dissociation is, if anything, clearer than on RQ. diffMean is about
+half-aligned with the trained probes (cosine 0.503 and 0.513, where the
+original reports ``$\approx 0.5$''), and the two trained probes agree less
+tightly than on RQ (mean cosine 0.949 against 0.922). The ranking asymmetry
+persists: top-20\% overlap below bottom-20\% for every pair (0.613 vs.\
+0.713, 0.355 vs.\ 0.541, 0.348 vs.\ 0.530).
+
+\textbf{Mean pooling.}
+As in the original's SRAQ panels, mean pooling helps only at the early
+layers (0.797 and 0.794 at layer 3) and is unstable afterwards: band means
+of 0.583, 0.625 and 0.677, minima of 0.329 and 0.328 in the middle layers,
+and 6 (logistic) and 2 (hinge) layers below 0.5.
+
+\textbf{Robustness.}
+Table~\ref{tab:sraq-robustness} collects the controls. They pass as on RQ:
+the real probe is above the random-direction reference at 34 of 37 layers,
+and the band means are 0.788 / 0.783 / 0.778 (logistic) and 0.780 / 0.768 /
+0.762 (hinge) across seeds. Two caveats are specific to this dataset.
+First, length is a far stronger proxy than on RQ: word count alone reaches
+AUROC 0.676 (RQ: 0.576), rhetorical test paragraphs average 52.8 words
+against 28.4, and probe scores track length more closely (band $|\rho|$
+0.485, 0.444 and 0.670, against 0.17, 0.18 and 0.27 on RQ). Inside the
+short, medium and long terciles of the test split the logistic probe still
+reaches 0.804 / 0.736 / 0.828 at its peak layer; even so, SRAQ AUROC must
+not be read as length-independent. Second, SRAQ has 384 training rows
+against RQ's 3,200, so single layers are noisier: the across-seed standard
+deviation reaches 0.144 (hinge, layer 26) against a mean analytic interval
+width of 0.081, and exceeds that width at 3 of 37 layers for each trained
+probe. We therefore state SRAQ results per layer band only.
+
+\input{tables/tab_sraq}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.82\textwidth]{fig4_auroc_sraq}
+\caption{Test AUROC by layer on SRAQ with 95\% Hanley--McNeil bands.
+Last-token pooling, PCA-64 fitted on all rows, seed 42; same protocol as
+Figure~\ref{fig:auroc}.}
+\label{fig:sraq}
+\end{figure}
+
+\input{tables/tab_sraq_robustness}
+
+\subsection{Cross-dataset transfer}
+\label{sec:res:transfer}
+
+The original also asks whether a direction learned on one dataset still
+ranks the other dataset's examples. We follow its protocol
+(Section~\ref{sec:method}) in both directions; Table~\ref{tab:transfer} and
+Figures~\ref{fig:transfer} and~\ref{fig:transfer-cosine} give the results
+for last-token representations.
+
+\textbf{AUROC.}
+Transferred probes lose little going into SRAQ: band means of 0.763, 0.767
+and 0.795 against SRAQ's own 0.788, 0.780 and 0.779 ($\Delta$ of $-0.026$,
+$-0.013$ and $+0.015$), with at least 0.7 at 31, 32 and 35 of the 37 layers.
+Going into RQ the loss is larger for the trained probes ($-0.111$ and
+$-0.128$; at least 0.7 at 12 and 9 layers) and small for diffMean
+($-0.023$). This matches the original's ``modest drop'' to values around
+0.7--0.8, with two qualifications: diffMean transfers as well as or better
+than the trained probes in both directions, and SRAQ-trained probes transfer
+worse than RQ-trained ones, in line with the weaker SRAQ probes.
+
+\textbf{Directions.}
+The two datasets' versions of the same probe are far from parallel
+(Figure~\ref{fig:transfer-cosine}): mean cosine over layers 0.140 (logistic),
+0.133 (hinge) and 0.371 (diffMean). The trained-probe values sit below the
+original's ``typically around 0.2--0.4''. diffMean is again the direction
+that agrees most across datasets.
+
+\textbf{Rankings.}
+Transferred and target-native scores agree only moderately for the trained
+probes (band Spearman 0.584 and 0.569 into SRAQ, 0.471 and 0.415 into RQ)
+and strongly for diffMean (0.810 and 0.824). The ranking asymmetry persists
+under transfer: top-20\% overlap stays below bottom-20\% overlap for every
+probe and direction (0.260 vs.\ 0.445, 0.241 vs.\ 0.447 and 0.369 vs.\ 0.459
+into SRAQ; 0.226 vs.\ 0.313, 0.210 vs.\ 0.289 and 0.375 vs.\ 0.433 into RQ),
+consistent with the original's reading that informational examples are
+ranked consistently across probes while the most rhetorical ones are not.
+
+\textbf{Length.}
+The transfer into SRAQ is not length-independent: the transferred RQ probes
+track SRAQ word count (band $|\rho|$ 0.441, 0.496 and 0.608), although they
+keep 0.727 / 0.731 / 0.759 on average inside the word-count terciles
+(minima 0.623 / 0.637 / 0.708) against a word-count-only baseline of 0.676.
+The transfer into RQ tracks length less (0.238, 0.209 and 0.390). As within
+a dataset, a transferred score shows that the source direction is decodable
+on the target data, not that the model uses a shared direction.
+
+\input{tables/tab_transfer}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.7\textwidth]{fig5_transfer_rq_to_sraq}
+\caption{Cross-dataset transfer, RQ $\rightarrow$ SRAQ. Top: AUROC on the
+SRAQ test split of RQ-trained probes (dashed, with 95\% bands) against
+SRAQ's own probes (solid). Middle and bottom: Spearman correlation and
+top/bottom-20\% Jaccard overlap between the transferred and the SRAQ-native
+scores. The reverse direction is in Table~\ref{tab:transfer}.}
+\label{fig:transfer}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.82\textwidth]{fig6_transfer_cosine}
+\caption{Cosine between an RQ-trained and an SRAQ-trained direction of the
+same probe, per layer, both mapped back to the original space.}
+\label{fig:transfer-cosine}
+\end{figure}
 
 \subsection{Deviation log}
 \label{sec:res:deviations}
