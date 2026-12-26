@@ -1,0 +1,29 @@
+% ============================================================
+%  sections/05_conclusion.tex
+% ============================================================
+
+\section{Kết luận}
+\label{sec:conclusion}
+
+Chúng tôi tái lập các kết luận trung tâm của Yao et al.~\cite{yao2026rhetorical} ở
+quy mô 4B trên bộ RQ. Ý định tu từ giải mã được bằng probe tuyến tính từ biểu diễn
+của Qwen3-4B: probe có huấn luyện đạt AUROC test 0.867 tại tầng 28, tín hiệu
+đã có ngay ở tầng embedding, và phân bố theo tầng có dạng như bài gốc. Nhưng giải mã
+được không đi kèm một hướng chung: hai probe có huấn luyện gần như trùng nhau (cosine
+0.922), trong khi hướng diffMean không cần huấn luyện, dù phân tách hai lớp kém hơn
+không bao nhiêu, chỉ về chỗ khác (cosine 0.52), và phần đầu của thứ hạng chồng lấn
+ít hơn phần cuối với mọi cặp probe.
+
+Bộ dữ liệu thứ hai và phân tích chuyển giao của bài gốc cũng tái lập được theo cùng
+nghĩa định tính: trên SRAQ các probe chỉ hơn diffMean một chút (0.788 so với 0.779);
+một hướng học từ bộ này vẫn xếp hạng được ví dụ của bộ kia (trung bình vùng giữa
+0.763 khi vào SRAQ, 0.714 khi vào RQ) trong khi hai phiên bản của cùng một probe học
+ở hai bộ chỉ thẳng hàng yếu (cosine trung bình 0.14): một thành phần tuyến tính chung
+một phần, như bài gốc phát biểu.
+
+AUROC từng tầng mang nhiễu seed mà khoảng tin cậy giải tích không bao phủ, và trên
+SRAQ đại lượng độ dài chưa bị loại trừ (Mục~\ref{sec:robustness}). Giới hạn thường
+trực của bài gốc giữ nguyên: probe tuyến tính
+chứng minh giải mã được, chứ không phải mô hình có dùng. Hướng tự nhiên tiếp theo là
+một mô hình thứ hai, dạng full-turn của SRAQ, và một phép kiểm định can thiệp xem các
+hướng tìm được có quan trọng với việc mô hình tự sinh câu hỏi hay không.

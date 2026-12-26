@@ -89,15 +89,16 @@ def test_main_generates_assets(workspace):
     summary = (out / "robustness_summary.md").read_text(encoding="utf-8")
     assert "Negative control" in summary and "Seed stability" in summary and "word-count-only AUROC 0.55" in summary
 
-    # LaTeX tables for report/paper
+    # LaTeX tables for report/paper (Vietnamese wording; the numbers are the ones checked above)
     tables = Path("report/paper/tables")
     ta = (tables / "tab_auroc.tex").read_text(encoding="utf-8")
-    assert r"\label{tab:auroc}" in ta and "Layer 0 & 0.500 [0.400, 0.600]" in ta
-    assert "Best layer & 2 (0.700 [0.400, 0.800])" in ta and "Mean, layers 13--25 & -- & -- & --" in ta
+    assert r"\label{tab:auroc}" in ta and "Tầng 0 & 0.500 [0.400, 0.600]" in ta
+    assert "Tầng tốt nhất & 2 & 2 & 2" in ta and "AUROC tốt nhất & 0.700 [0.400, 0.800] & 0.700 [0.400, 0.800] & 0.700 [0.400, 0.800]" in ta
+    assert "TB tầng 13--25 & -- & -- & --" in ta
     tal = (tables / "tab_alignment.tex").read_text(encoding="utf-8")
     assert r"\label{tab:alignment}" in tal and "logistic + hinge & 0.900 & 0.900 & -- & 0.500 & 0.700" in tal
     tr = (tables / "tab_robustness.tex").read_text(encoding="utf-8")
-    assert r"\label{tab:robustness}" in tr and "Shuffled-label control" in tr and "0.500 / 0.510 / 0.520 over 3 layers" in tr
+    assert r"\label{tab:robustness}" in tr and "Đối chứng xáo trộn nhãn" in tr and "0.500 / 0.510 / 0.520 trên 3 tầng" in tr
     te = (tables / "tab_errors.tex").read_text(encoding="utf-8")
     assert r"\label{tab:errors}" in te and "logistic & 1 & 0 & 0 & 1 & 1.000" in te
     for tex in (ta, tal, tr, te):
@@ -176,12 +177,12 @@ def test_sraq_and_transfer_blocks_keep_rq_numbers_separate(bare_workspace):
     assert tal.count(" & 0.900 & 0.900 & 0.600 & 0.300 & 0.500") == 3 and " & 0.500 & 0.500 & 0.600" not in tal  # RQ rows only
     ts = (tables / "tab_sraq.tex").read_text(encoding="utf-8")
     assert r"\label{tab:sraq}" in ts and "$n = 20$" in ts
-    assert "last-token & logistic & 0.850 & 14 (0.860 [0.770, 0.870]) & 0.500 & 0.600" in ts
-    assert "mean-token & diffMean & 0.550 & 14 (0.560 [0.470, 0.570]) & -- & --" in ts
+    assert "token cuối & logistic & 0.850 & 14 (0.860 [0.770, 0.870]) & 0.500 & 0.600" in ts
+    assert "trung bình token & diffMean & 0.550 & 14 (0.560 [0.470, 0.570]) & -- & --" in ts
     tsr = (tables / "tab_sraq_robustness.tex").read_text(encoding="utf-8")
-    assert r"\label{tab:sraq-robustness}" in tsr and "0.500 / 0.500 / 0.500 over 3 layers" in tsr
-    assert "short / medium / long: 0.700 / 0.750 / 0.800" in tsr and "PCA fitted on training rows only" not in tsr
+    assert r"\label{tab:sraq-robustness}" in tsr and "0.500 / 0.500 / 0.500 trên 3 tầng" in tsr
+    assert "ngắn / trung bình / dài: 0.700 / 0.750 / 0.800" in tsr and "PCA chỉ fit trên các dòng train" not in tsr
     tt = (tables / "tab_transfer.tex").read_text(encoding="utf-8")
     assert r"\label{tab:transfer}" in tt
     assert "RQ $\\rightarrow$ SRAQ & logistic & 0.700 & 0.800 & -0.100 & 0.300 & 0.500 & 0.200 & 0.400" in tt
-    assert "Word count alone reaches AUROC SRAQ 0.676." in tt
+    assert "Riêng số từ đạt AUROC SRAQ 0.676." in tt

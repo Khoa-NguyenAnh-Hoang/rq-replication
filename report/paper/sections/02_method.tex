@@ -1,0 +1,59 @@
+% ============================================================
+%  sections/02_method.tex
+% ============================================================
+
+\section{Thiết kế và phương pháp}
+\label{sec:method}
+
+\textbf{Phạm vi.}
+Thiết kế theo phân tích chính của bài gốc trên một mô hình: bộ
+RQ~\cite{zhuang2020rq} làm thiết lập chính, SRAQ~\cite{ikumariegbe2025sraq} cho
+phân tích chuyển giao; Qwen3-4B~\cite{yang2025qwen3} (fp16); biểu diễn token cuối
+và trung bình token từ 37 tầng (tầng embedding cộng 36 tầng transformer, 2,560
+chiều); PCA-64 từng tầng; và ba probe tuyến tính. Bảng~\ref{tab:design}
+(Phụ lục~\ref{app:tables}) so sánh từng thành phần với bài gốc. Vì mô hình nhỏ hơn,
+mọi so sánh dưới đây là tái lập \emph{định tính} --- thứ tự, xu hướng, sự tách biệt
+--- chứ không phải giá trị tuyệt đối.
+
+\textbf{Dữ liệu.}
+RQ gồm 4,997 câu hỏi Twitter, 2,332 câu tu từ, cách chia 3,200 / 797 / 1,000 cho
+train, validation và test, giữ nguyên như bài gốc; đầu vào là \emph{câu hỏi kèm ngữ
+cảnh} (tweet trước cộng câu hỏi). SRAQ gồm 971 đoạn, 609 đoạn nhãn tu từ, cách chia
+384 / 103 / 484 đã công bố; chúng tôi dùng dạng \emph{đoạn văn} như bài gốc và không
+đổi nhãn hay cách chia nào của bộ nào. SRAQ được tải về từ bản phát hành công khai tại
+một commit cố định, kiểm tra checksum từng file và chuyển sang lược đồ của RQ. Chi
+tiết nằm trong Phụ lục~\ref{app:method}.
+
+\textbf{Biểu diễn và PCA.}
+Mỗi đầu vào được đẩy qua Qwen3-4B (fp16, batch 16) với
+\texttt{output\_hidden\_states}. Biểu diễn chính là trạng thái token cuối; phương
+án gộp trung bình có attention mask và cộng dồn trong fp32. Từng tầng, biểu diễn
+được chiếu lên 64 thành phần chính đầu tiên với bộ giải SVD chính xác (chạy lại giống
+nhau đến từng bit). Hai biến thể fit: \emph{quy trình đã công bố} (fit trên toàn bộ
+dữ liệu, như mã của bài gốc) làm chính, và \emph{biến thể kiểm soát rò rỉ} (fit
+riêng trên các dòng train, vì phụ lục của bài gốc nói trung bình phải tính trên tập
+train) --- biến thể này chỉ chạy trên RQ.
+
+\textbf{Probe và phép đo.}
+diffMean là hướng $w_{\mathrm{DM}} = \mu_+ - \mu_-$ trên các ví dụ train, chuẩn hóa
+đơn vị; logistic (cross-entropy) và hinge (mất mát biên) là ánh xạ tuyến tính không
+bias, huấn luyện trên tập train với dừng sớm theo loss trên validation, dùng các mặc
+định của \texttt{train.py} đã công bố (SGD, lr 0.1, weight decay 0, batch 256, tối đa
+1000 epoch, patience 20). Mã huấn luyện đã công bố được dùng kèm năm sửa lỗi được ghi
+nhận (Phụ lục~\ref{app:method}), và seed được đặt lại trước mỗi tầng. AUROC kèm
+khoảng tin cậy
+95\% Hanley--McNeil; sự thẳng hàng giữa các probe đo bằng cosine của hướng, Spearman
+giữa điểm trên tập test (bootstrap $B = 2000$), và Jaccard của 20\% xếp cao nhất và
+thấp nhất. Theo phụ lục B của bài gốc, một probe trong không gian PCA chấm điểm
+chính xác trong không gian gốc qua $w_x = C^\top w_z$, $b_x = -\mu\cdot w_x$.
+
+\textbf{Chuyển giao và kiểm soát.}
+Trong phép chuyển giao, probe của bộ nguồn được ánh xạ ngược về không gian gốc và
+chấm điểm \emph{chỉ} trên tập test của bộ đích; không gì được fit trên các dòng của
+bộ đích. Vì probe tuyến tính chỉ cho thấy thông tin giải mã được, phần đánh giá thêm
+bốn phép kiểm soát: (i) đối chứng xáo trộn nhãn (probe logistic huấn luyện lại trên nhãn
+train bị xáo trộn), đọc trên (ii) nền AUROC của 500 hướng đơn vị ngẫu nhiên mỗi
+tầng; (iii) đại lượng độ dài (số từ làm điểm, tương quan giữa điểm và độ dài); và
+(iv) ổn định theo seed 42, 1 và 2. Tập test chỉ được đọc bởi các bước đánh giá, mỗi
+cặp (probe, tầng) một lần, và không dùng để chọn bất kỳ thứ gì. Bảng~\ref{tab:metrics}
+(Phụ lục~\ref{app:tables}) liệt kê các phép đo.

@@ -3,33 +3,26 @@
 % ============================================================
 
 \begin{abstract}
-Rhetorical questions are asked to persuade or to signal stance, not to seek
-information. Yao et al.~\cite{yao2026rhetorical} recently showed that rhetorical
-intent is linearly decodable from LLM representations, and---their central
-claim---that probes with similar AUROC can encode \emph{different} directions.
-We replicate both claims at reduced scale on the RQ dataset of 4,997
-Twitter questions: one decoder-only model (Qwen3-4B) instead of 32B/70B models,
-with the released probe code vendored and repaired. Following the published
-protocol (last-token representations, per-layer PCA-64, diffMean plus logistic
-and hinge probes), trained probes reach a test AUROC of 0.867 (95\% CI
-$[0.844, 0.890]$) at an intermediate layer, with diffMean lower at every layer,
-matching the original pattern. The alignment result replicates: logistic and
-hinge directions agree (mean cosine 0.922), while diffMean disagrees with both
-(mean cosine 0.52) despite comparable separability, and the top-20\% of ranked
-examples overlaps less than the bottom-20\% for every probe pair. Mean pooling,
-which the original found unhelpful, is a clear loss here. On the original's
-second dataset (SRAQ, 971 paragraphs) the same pattern appears with a smaller
-margin over diffMean (band mean 0.788 against 0.779), and diffMean is about
-half-aligned with the trained probes (cosine 0.50). Probes transferred across
-datasets lose 0.01--0.03 AUROC into SRAQ and up to 0.13 into RQ, while the two
-datasets' versions of a trained probe are only weakly aligned (mean cosine
-0.13--0.14), consistent with the original's partly shared linear component.
-Because a linear probe
-establishes decodability rather than model behaviour, we additionally report
-controls: a shuffled-label negative control read against random directions, a
-length proxy, a PCA-fitting variant, and seed stability. All numbers trace to
-committed artifacts, and the pipeline is covered by 95 tests.
+Câu hỏi tu từ được đặt ra để thuyết phục hoặc thể hiện thái độ, không phải để xin
+thông tin. Yao et al.~\cite{yao2026rhetorical} cho thấy ý định tu từ giải mã được
+bằng probe tuyến tính từ biểu diễn của mô hình ngôn ngữ lớn, và --- kết luận trung
+tâm --- các probe có AUROC gần nhau có thể mã hóa \emph{những hướng khác nhau}.
+Chúng tôi tái lập cả hai kết luận ở quy mô thu nhỏ trên bộ RQ, với Qwen3-4B thay cho
+các mô hình 32B/70B của bài gốc. Theo quy trình đã công bố (biểu diễn token cuối,
+PCA-64 từng tầng, diffMean cùng probe logistic và hinge), probe có huấn luyện đạt
+AUROC test 0.867 (khoảng tin cậy 95\%
+$[0.844, 0.890]$) ở tầng 28; hướng của logistic và hinge trùng nhau (cosine
+trung bình 0.922) trong khi diffMean không trùng với cả hai (cosine trung bình 0.52)
+dù phân tách hai lớp chỉ kém hơn một chút, và 20\% ví dụ xếp cao nhất chồng lấn ít
+hơn 20\%
+xếp thấp nhất với mọi cặp probe. Trên bộ dữ liệu thứ hai của bài gốc (SRAQ), cùng
+dạng kết quả lặp lại (0.788 so với 0.779); probe
+chuyển giao giữa hai bộ mất 0.01--0.03 AUROC khi vào SRAQ và tới 0.13 khi vào RQ,
+trong khi cùng một probe học ở hai bộ chỉ thẳng hàng yếu (cosine trung bình
+0.13--0.14). Vì probe tuyến tính chỉ cho thấy thông tin giải mã được chứ không phải
+mô hình có dùng nó, chúng tôi thêm các phép kiểm soát về nhãn xáo trộn, độ dài, fit
+PCA và seed.
 
-\keywords{Rhetorical questions \and Linear probing \and Large language models \and
-Representations \and Replication.}
+\keywords{Câu hỏi tu từ \and Probe tuyến tính \and Mô hình ngôn ngữ lớn \and
+Biểu diễn \and Tái lập.}
 \end{abstract}

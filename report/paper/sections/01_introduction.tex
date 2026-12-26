@@ -2,89 +2,49 @@
 %  sections/01_introduction.tex
 % ============================================================
 
-\section{Introduction}
+\section{Giới thiệu}
 \label{sec:intro}
 
-% --- Context ---
-A rhetorical question does not ask for an answer. ``Do you really believe
-that?'' expresses doubt, and ``Who would ever agree with this?'' performs
-criticism. Linguistics has long treated this as a pragmatic phenomenon with
-characteristic forms and discourse functions~\cite{frank1990rhetorical,
-ilie2016rhetorical,roberts1994figurative}, and computational work has studied
-rhetorical questions as a classification problem over text
-features~\cite{zhuang2020rq,ikumariegbe2025sraq,mao2025counterfactual}.
-What a language model \emph{internally} does with a rhetorical question is a
-different question, and a recent study addresses it directly: Yao et
-al.~\cite{yao2026rhetorical} probe LLM representations with linear probes and
-report two findings. First, rhetorical intent is linearly decodable from
-decoder-only representations, most stably in last-token states. Second---and
-this is the part that matters beyond this dataset---\emph{decodability does not
-imply a shared direction}: probes with similar AUROC induce substantially
-different rankings of the same examples, so rhetorical questions appear to be
-encoded by multiple directions emphasising different cues rather than one
-linear feature.
+Câu hỏi tu từ không chờ câu trả lời: ``Do you really believe that?'' thể hiện
+hoài nghi, ``Who would ever agree with this?'' dùng để phê phán. Ngôn ngữ học coi
+đây là hiện tượng ngữ dụng với hình thức và chức năng diễn ngôn đặc
+trưng~\cite{frank1990rhetorical,ilie2016rhetorical,roberts1994figurative}, còn các
+nghiên cứu tính toán xem nó là bài toán phân loại trên đặc trưng văn bản:
+Zhuang và Riloff xây dựng bộ RQ~\cite{zhuang2020rq}, Ikumariegbe et al.\ xây dựng
+SRAQ cho những câu hỏi tu từ hoặc tìm kiếm thông tin tùy ngữ
+cảnh~\cite{ikumariegbe2025sraq}, và Mao et al.\ đo phong cách tu từ bằng phán xét
+phản thực của mô hình ngôn ngữ lớn~\cite{mao2025counterfactual}. Các công trình đó
+chấm điểm văn bản hoặc hành vi, không xét mô hình \emph{bên trong} biểu diễn câu
+hỏi tu từ ở đâu và dưới dạng nào (Bảng~\ref{tab:positioning},
+Phụ lục~\ref{app:tables}).
 
-% --- Gap: why a replication ---
-The original study runs Qwen3-32B and Llama-3.3-70B on two datasets. Both are
-outside the reach of a course project, but the claims are about
-\emph{representational geometry}, not about a particular size, and the original
-itself reports broadly consistent trends for smaller models in its appendix.
-That makes a reduced-scale replication informative in one of two directions: if
-the pattern holds at 4B, the dissociation between separability and alignment is
-not an artefact of scale; if it does not, the dissociation is the more
-interesting result. Which of the two happens is an empirical question, and
-either outcome is reportable as long as the pipeline is verified.
+Yao et al.~\cite{yao2026rhetorical} trả lời câu hỏi đó bằng probe tuyến tính, một bộ
+phân loại tuyến tính đọc thuộc tính khỏi biểu diễn cố
+định~\cite{alain2017understanding,belinkov2022probing}, trên hai bộ dữ liệu mạng xã
+hội (RQ, SRAQ) với Qwen3-32B và Llama-3.3-70B. Probe có huấn luyện đạt AUROC
+0.85--0.9 trên RQ ở các tầng giữa, cao hơn diffMean; hướng của hinge và logistic gần
+như trùng nhau (cosine gần 1) trong khi diffMean chỉ trùng một phần (cosine chủ yếu
+dưới 0.7 trên RQ); vùng chồng lấn của các ví dụ xếp cao nhất thấp (khoảng 0.25)
+trong khi của các ví dụ xếp thấp nhất cao hơn (khoảng 0.5). Điểm trung tâm là
+\emph{giải mã được không có nghĩa cùng một hướng}: các probe có AUROC gần nhau tạo ra
+thứ hạng khác nhau đáng kể trên cùng các ví dụ, nên câu hỏi tu từ dường như được mã
+hóa bởi nhiều hướng chứ không bởi một đặc trưng tuyến tính duy nhất.
 
-% --- Contributions ---
-This paper makes five contributions:
+Các mô hình của bài gốc ngoài tầm với của một đồ án môn học, nhưng các kết luận nói
+về \emph{hình học biểu diễn} chứ không về một quy mô cụ thể, và chính bài gốc cũng báo
+cáo xu hướng tương tự cho các mô hình nhỏ hơn trong phụ lục. Chúng tôi vì vậy tái lập
+các kết luận đó ở quy mô 4B trên cả hai bộ dữ liệu, với bốn đóng góp: (i) một tái lập
+một phần đã kiểm chứng, trong đó mọi điều kiện chấp nhận của bài gốc được kiểm tra
+thay vì giả định (Mục~\ref{sec:results}); (ii) kiểm soát rò rỉ mà bài gốc không báo
+cáo: quy trình đã công bố fit PCA trên mọi dòng kể cả test, trái với phụ lục của chính
+bài gốc, nên chúng tôi chạy thêm biến thể fit trên tập train; (iii) đối chứng xáo trộn
+nhãn được đọc trên nền các hướng ngẫu nhiên, mà probe thật vượt ở 36 trên 37 tầng
+(Mục~\ref{sec:robustness}); và (iv) bộ dữ liệu thứ hai cùng
+phép chuyển giao giữa hai bộ (Mục~\ref{sec:res:sraq}, \ref{sec:res:transfer}).
 
-\begin{enumerate}
-    \item \textbf{A verified partial replication at 4B scale.} The released
-          probe code is vendored with its crashes and loading behaviour repaired;
-          the extraction, PCA, probing, evaluation and alignment stages all run
-          on real data, and every acceptance gate from the original paper is
-          checked rather than assumed (Sections~\ref{sec:results}).
-    \item \textbf{Leakage and provenance controls the original does not report.}
-          The released PCA code fits on all rows including test, contradicting
-          the original's own appendix; we run the published protocol as primary
-          and a training-fitted variant side by side
-          (Section~\ref{sec:results}). Probe artifacts record which PCA fit
-          trained them.
-    \item \textbf{A stronger negative control.} A shuffled-label control in this
-          representation space is not a fair coin: arbitrary directions already
-          separate the test classes by up to $\pm 0.2$ AUROC. We therefore read
-          the control against a random-direction reference, which the real probe
-          beats at 36 of 37 layers (Section~\ref{sec:results}).
-    \item \textbf{A second dataset and the transfer test.} The same pipeline
-          runs on the original's second dataset, SRAQ, and probe directions are
-          transferred between the two datasets in both directions with nothing
-          fitted on target rows
-          (Sections~\ref{sec:res:sraq} and~\ref{sec:res:transfer}).
-    \item \textbf{Traceable numbers.} Every measured number in this paper comes
-          from a generated table backed by metric records, and the pipeline is
-          covered by 95 tests (Section~\ref{sec:repro}).
-\end{enumerate}
-
-% --- Research questions ---
-We organise the study around the original paper's questions, asked at our
-scale:
-\begin{itemize}
-    \item \textbf{RQ1 (decodability).} At which layers is rhetorical intent
-          linearly decodable from Qwen3-4B representations, and how does the
-          layer profile compare to the original?
-    \item \textbf{RQ2 (probe comparison).} Do the trained probes (logistic,
-          hinge) outperform the training-free diffMean direction?
-    \item \textbf{RQ3 (alignment).} Do probes with similar AUROC find the same
-          direction, or different ones?
-    \item \textbf{RQ4 (second dataset and transfer).} Do RQ1--RQ3 hold on
-          SRAQ, and does a direction learned on one dataset still rank the
-          other dataset's examples?
-\end{itemize}
-
-% --- Structure ---
-Section~\ref{sec:related} positions the work. Section~\ref{sec:design} states
-what is replicated and what changes. Section~\ref{sec:method} describes the
-methodology and controls. Section~\ref{sec:results} reports results per research
-question with the robustness checks, Section~\ref{sec:threats} the threats to
-validity, Section~\ref{sec:repro} reproducibility, and
-Section~\ref{sec:conclusion} concludes.
+Bài báo trả lời bốn câu hỏi của bài gốc ở quy mô này. \textbf{RQ1}: ý định tu từ giải
+mã được từ biểu diễn của Qwen3-4B ở những tầng nào, và phân bố theo tầng khác gì so
+với bài gốc? \textbf{RQ2}: các probe có huấn luyện (logistic, hinge) có hơn hướng
+diffMean không cần huấn luyện không? \textbf{RQ3}: các probe có AUROC gần nhau có tìm
+ra cùng một hướng không? \textbf{RQ4}: RQ1--RQ3 có đúng trên SRAQ không, và hướng học
+từ bộ này có xếp hạng được ví dụ của bộ kia không?

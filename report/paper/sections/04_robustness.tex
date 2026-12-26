@@ -1,0 +1,49 @@
+% ============================================================
+%  sections/04_robustness.tex
+% ============================================================
+
+\section{Kiểm định độ chắc chắn và giới hạn}
+\label{sec:robustness}
+
+\textbf{Các phép kiểm soát trên RQ.}
+Bảng~\ref{tab:robustness} (Phụ lục~\ref{app:tables}) tổng hợp bốn phép kiểm soát,
+diễn giải đầy đủ ở Phụ lục~\ref{app:checks}. Fit PCA riêng trên các dòng train làm
+trung bình vùng giữa lệch không quá 0.015 (logistic 0.840 so với 0.825, hinge 0.816
+so với 0.825, diffMean 0.771), dù một số tầng đơn lẻ dịch chuyển tới 0.205. Đối
+chứng xáo trộn nhãn cho AUROC test từ 0.292 đến 0.693 (trung bình 0.556), không phải
+0.5: trong không gian 64 chiều này 95\% các hướng ngẫu nhiên cũng đạt từ 0.31 đến
+0.70, và probe thật nằm trên phân vị 97.5 của nền đó ở 36 trên 37 tầng. Độ dài bị
+loại trừ trên RQ: riêng số từ đạt 0.576, còn AUROC của probe logistic trong từng
+nhóm độ dài là 0.855 / 0.888 / 0.844, tức phẳng. Trung bình vùng giữa theo seed 42,
+1, 2 là 0.825 / 0.820 / 0.798 (logistic), nhưng độ lệch chuẩn của một tầng đơn lẻ
+tới 0.133, trên độ rộng khoảng tin cậy giải tích 0.056, ở 11 trên 37 tầng: AUROC
+của một tầng là nhiễu seed, nên mọi phát biểu trong bài đưa ra theo vùng tầng.
+
+\textbf{Giới hạn.}
+Probe tuyến tính cho thấy ý định tu từ \emph{giải mã được} từ biểu diễn; nó không
+nói mô hình có dùng thông tin đó khi trả lời hay không. Khoảng tin cậy
+Hanley--McNeil là giải tích: bao phủ nhiễu lấy mẫu của nhãn test chứ không nhiễu
+seed hay nhiễu trích xuất, và tầng tốt nhất được chọn trên tập test nên khoảng tin
+cậy của nó lạc quan. Siêu tham số của probe là các mặc định của mã nguồn công bố
+(bài gốc không nêu), kèm một phép kiểm tra độ nhạy. Tái lập gồm một mô hình, hai bộ
+dữ liệu (SRAQ chỉ ở dạng đoạn văn), ba seed; không gì ở đây xác lập sự tách biệt cho
+họ mô hình khác hay quy mô 32B/70B. Dữ liệu SRAQ công bố có những đoạn lặp giữa tập
+train và tập test (22 trên 484 dòng test) và nhóm mang nhãn mâu thuẫn; chúng tôi giữ
+nguyên nhãn và cách chia và báo cáo vấn đề này (Phụ lục~\ref{app:checks}).
+Bảng~\ref{tab:deviations} (Phụ lục~\ref{app:errors}) ghi lại mọi sai lệch so với bài
+gốc và cả phép kiểm tra độ nhạy đó.
+
+\textbf{Khả năng tái lập.}
+\label{sec:repro}
+% The repository URL and the script name do not break everywhere: let this paragraph
+% set looser lines rather than overfull ones.
+\begin{sloppypar}
+Mỗi bước ghi một artifact tự mô tả (biểu diễn, cơ sở PCA, trọng số probe, kết quả)
+kèm phiên bản mô hình, checksum dữ liệu, siêu tham số và seed; mọi bảng số đo được
+sinh từ các bản ghi đó bởi \path{scripts/make_report_assets.py}. Chỉ artifact biểu
+diễn cần GPU; phần còn lại chạy lại trên CPU trong khoảng một giờ. Repository
+(\url{https://github.com/Khoa-NguyenAnh-Hoang/rq-replication}) có 95 test, phủ từ bất
+biến dữ liệu tới đối chứng âm và chính các bảng báo cáo. Bộ RQ đi kèm repository của
+bài gốc~\cite{zhuang2020rq}; SRAQ được tải từ bản phát hành công khai tại một commit
+cố định~\cite{ikumariegbe2025sraq}.
+\end{sloppypar}

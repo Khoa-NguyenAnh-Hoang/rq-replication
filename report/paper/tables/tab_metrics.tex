@@ -4,23 +4,23 @@
 
 \begin{table}[t]
 \centering
-\caption{Metrics and where each number comes from. All computations live in the repository.}
+\caption{Các phép đo và nguồn của từng con số. Mọi phép tính đều nằm trong repository.}
 \label{tab:metrics}
 \footnotesize
-\begin{tabular}{p{3.4cm}p{4.2cm}p{3.8cm}}
+\begin{tabular}{p{3.2cm}p{4.2cm}p{3.8cm}}
 \toprule
-\textbf{Metric} & \textbf{Definition} & \textbf{Computation} \\
+\textbf{Phép đo} & \textbf{Định nghĩa} & \textbf{Tính toán} \\
 \midrule
-AUROC & class separation of probe scores & \texttt{scikit-learn} on test-split projections \\
-95\% CI & Hanley--McNeil analytic interval, $z = 1.96$ & port of the released analysis code \\
-Cosine & angle between unit-normalized probe directions & per layer, PCA space \\
-Spearman $\rho$ & rank agreement between two probes' scores & test split, bootstrap CI over examples ($B = 2000$, seed 0) \\
-Jaccard & overlap of the top/bottom-20\% ranked sets & $\frac{|A_p \cap B_p|}{|A_p \cup B_p|}$, threshold by \texttt{argpartition} \\
-Map-back check & $w_x = C^\top w_z$, $b_x = -\mu \cdot w_x$ & PCA-space AUROC recomputed in the original space \\
-Transfer & source probe mapped back and scored on the target's test split & nothing fitted on target rows; cosine between the source and the target direction \\
-Random-direction reference & AUROC of arbitrary unit directions in the same space & 500 directions per layer, seeded \\
-Length proxy & word count used as the score; $|\rho|(\text{score}, \text{words})$ & test split, tercile-restricted AUROC \\
-Seed stability & probe AUROC under seeds 42, 1, 2 & retrains per layer, weights not stored \\
+AUROC & mức phân tách hai lớp của điểm probe & \texttt{scikit-learn} trên phép chiếu của tập test \\
+Khoảng tin cậy 95\% & khoảng giải tích Hanley--McNeil, $z = 1.96$ & chuyển từ mã phân tích đã công bố \\
+Cosine & góc giữa các hướng probe đã chuẩn hóa đơn vị & từng tầng, trong không gian PCA \\
+Spearman $\rho$ & mức đồng thuận thứ hạng giữa điểm của hai probe & tập test, khoảng tin cậy bootstrap theo ví dụ ($B = 2000$, seed 0) \\
+Jaccard & vùng chồng lấn của các tập 20\% xếp cao và thấp nhất & $\frac{|A_p \cap B_p|}{|A_p \cup B_p|}$, ngưỡng bằng \texttt{argpartition} \\
+Kiểm tra ánh xạ ngược & $w_x = C^\top w_z$, $b_x = -\mu \cdot w_x$ & AUROC trong không gian PCA tính lại ở không gian gốc \\
+Chuyển giao & probe nguồn được ánh xạ ngược và chấm trên tập test của bộ đích & không gì được fit trên các dòng của bộ đích; cosine giữa hướng nguồn và hướng đích \\
+Nền hướng ngẫu nhiên & AUROC của các hướng đơn vị tùy ý trong cùng không gian & 500 hướng mỗi tầng, có seed \\
+Đại lượng độ dài & số từ dùng làm điểm; $|\rho|(\text{điểm}, \text{số từ})$ & tập test, AUROC trong từng nhóm độ dài \\
+Ổn định theo seed & AUROC của probe với seed 42, 1, 2 & huấn luyện lại từng tầng, không lưu trọng số \\
 \bottomrule
 \end{tabular}
 \end{table}

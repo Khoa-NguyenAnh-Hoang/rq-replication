@@ -1,30 +1,30 @@
 % ============================================================
-%  tables/tab_deviations.tex  (hand-written; no measured numbers)
+%  tables/tab_deviations.tex  (hand-written)
 %  Every deviation from the original protocol is recorded with its
 %  consequence; deviations are not hidden.
 % ============================================================
 
 \begin{table}[t]
 \centering
-\caption{Deviation log.}
+\caption{Nhật ký sai lệch so với quy trình của bài gốc.}
 \label{tab:deviations}
 \footnotesize
-\begin{tabular}{p{3.6cm}p{3.6cm}p{4.2cm}}
+\begin{tabular}{p{3.0cm}p{4.2cm}p{4.0cm}}
 \toprule
-\textbf{Item} & \textbf{Observed} & \textbf{Consequence} \\
+\textbf{Mục} & \textbf{Quan sát} & \textbf{Hệ quả} \\
 \midrule
-Model scale & Qwen3-4B instead of Qwen3-32B / Llama-3.3-70B & qualitative comparison only; absolute values are not comparable to the original figures \\
-Datasets & RQ and SRAQ, the latter in its paragraph formulation only & cross-dataset claims cover the paragraph formulation; the original's full-turn appendix is not tested \\
-Truncation & \texttt{max\_length} $= 512$ & no-op: 0 of 4,997 RQ rows and 0 of 971 SRAQ paragraphs exceed the limit \\
-SRAQ source files & not one JSON object per line; 13 paragraphs repeat across or inside splits & converted by a checksum-checked script; published labels and split left untouched (Section~\ref{sec:threats}) \\
-Mean pooling arithmetic & summed in fp32 since the SRAQ run; the RQ mean-token artifact was summed in fp16 & the fp16 sum overflows on SRAQ's longer inputs; the RQ values are finite and expected to differ from a rerun only within fp16 rounding [UNVERIFIED] \\
-Controls on SRAQ & no training-fitted PCA variant and no mean-token robustness run & SRAQ is reported under the published protocol with its own negative control, length proxy and seed check \\
-Transfer scoring & target test split only, where the released notebook scored all rows & stricter than the released code, as the original's protocol states \\
-PCA fit split & published protocol kept as primary; training-fitted variant added & band-level AUROC unchanged ($\leq 0.015$); isolated layers move more (Section~\ref{sec:results}) \\
-Probe hyperparameters & released \texttt{train.py} defaults, which the paper does not state & validation AUROC 0.889--0.902 across learning rates $0.1$ to $0.001$ on one mid layer; defaults kept, sensitivity reported \\
-Extraction & batched fp16 with \texttt{max\_length} 512 instead of batch-1 & proven identical to the batch-1 reference in tests \\
-Peak VRAM & not captured in the first run & the extractor now self-reports; the recorded runs predate the fix \\
-Tier-1 artifact revision & the 2026-11-04 embedding artifact records \texttt{model\_revision = None} (extracted before the pin) & the 2026-11-08 mean-token artifact records the pinned revision; the Tier-1 run used the same checkout [UNVERIFIED beyond the two artifacts] \\
+Quy mô mô hình & Qwen3-4B thay cho Qwen3-32B / Llama-3.3-70B & chỉ so sánh định tính với hình của bài gốc \\
+Bộ dữ liệu & RQ và SRAQ, SRAQ chỉ ở dạng đoạn văn & phát biểu chuyển giao chỉ bao gồm dạng đoạn văn; phụ lục full-turn của bài gốc không được kiểm tra \\
+Cắt bớt & \texttt{max\_length} $= 512$ & không cắt dòng nào (0 trên 4,997 dòng RQ, 0 trên 971 đoạn SRAQ) \\
+File nguồn SRAQ & không phải một đối tượng JSON mỗi dòng; 13 đoạn lặp giữa các cách chia hoặc trong một cách chia & chuyển đổi bằng script kiểm tra checksum; nhãn và cách chia công bố được giữ nguyên (Mục~\ref{sec:robustness}) \\
+Số học khi gộp trung bình & cộng dồn trong fp32 từ lần chạy SRAQ; artifact trung bình token của RQ được cộng dồn trong fp16 & tổng fp16 tràn trên các đầu vào dài hơn của SRAQ; các giá trị của RQ hữu hạn và dự kiến chỉ khác lần chạy lại trong phạm vi làm tròn fp16 [CHƯA KIỂM CHỨNG] \\
+Kiểu fit PCA & giữ quy trình đã công bố làm chính; thêm biến thể fit trên tập train & AUROC theo vùng tầng không đổi ($\leq 0.015$); một số tầng đơn lẻ dịch chuyển nhiều hơn (Mục~\ref{sec:results}) \\
+Siêu tham số probe & mặc định của \texttt{train.py} đã công bố, mà bài gốc không nêu & AUROC validation 0.889--0.902 trên một tầng giữa với lr từ $0.1$ đến $0.001$; giữ mặc định, báo cáo độ nhạy \\
+Trích xuất & theo batch, fp16, \texttt{max\_length} 512, thay vì batch-1 & chứng minh giống tham chiếu batch-1 bằng test \\
+VRAM đỉnh & không ghi nhận trong lần chạy đầu & bộ trích xuất nay tự báo cáo; các lần chạy đã ghi nhận diễn ra trước sửa đổi này \\
+Các phép kiểm soát trên SRAQ & không có biến thể PCA fit trên tập train và không có lần kiểm định cho gộp trung bình & SRAQ được báo cáo theo quy trình đã công bố, kèm đối chứng âm, đại lượng độ dài và kiểm tra seed riêng \\
+Phiên bản artifact của tầng 1 & artifact biểu diễn ngày 2026-11-04 ghi \texttt{model\_revision = None} (trích xuất trước khi ghim phiên bản) & artifact trung bình token ngày 2026-11-08 ghi phiên bản đã ghim; lần chạy tầng 1 dùng cùng một bản checkout [CHƯA KIỂM CHỨNG] \\
+Chấm điểm chuyển giao & chỉ trên tập test của bộ đích, trong khi notebook đã công bố chấm trên mọi dòng & chặt hơn mã đã công bố, đúng như quy trình của bài gốc nêu \\
 \bottomrule
 \end{tabular}
 \end{table}

@@ -1,0 +1,208 @@
+% ============================================================
+%  sections/06_appendix.tex
+% ============================================================
+% Text sections first (A-C), then every table and figure in one section (D) that
+% starts on a fresh page: a float never lands above the heading of a text section.
+
+\appendix
+
+\section{Chi tiết phương pháp}
+\label{app:method}
+
+\textbf{Dữ liệu.}
+Trong file gốc của RQ, tên cách chia là \texttt{dev}; mã probe đã công bố cần
+\texttt{validation} nên bị lỗi ngay trên dữ liệu của chính nó. Tên này được ánh xạ
+lúc tải: một lỗi được sửa chứ không né. SRAQ~\cite{ikumariegbe2025sraq} được phát
+hành công khai (CC-BY-4.0) thành ba file \texttt{train}, \texttt{dev}, \texttt{test}
+là chuỗi các đối tượng JSON in đẹp, không có trường định danh và với nhãn dạng chuỗi
+\texttt{rhetorical}/\texttt{informational}. Script chuyển đổi gán nhãn tu từ = 1,
+thông tin = 0, đánh số các dòng theo thứ tự file và lấy cách chia từ tên file
+(\texttt{dev} thành validation). Chúng tôi giữ nguyên mọi thuộc tính của dữ liệu
+công bố, kể cả các đoạn bắt đầu bằng nhãn người nói dạng \texttt{Person\_X:}.
+
+\textbf{Biểu diễn.}
+Công thức gộp trung bình theo attention mask và cộng dồn trong fp32: tổng theo fp16
+tràn ở các đầu vào dài hơn của SRAQ, vì một số chiều của trạng thái ẩn có độ lớn
+hàng trăm ở hầu hết các vị trí. Artifact trung bình token của RQ được trích xuất
+trước thay đổi này và đã cộng dồn trong fp16; các giá trị của nó hữu hạn và dự kiến
+chỉ khác lần chạy lại trong phạm vi làm tròn fp16 [CHƯA KIỂM CHỨNG]
+(Bảng~\ref{tab:deviations}). Trích xuất theo batch nhưng được chứng minh tương đương
+quy trình batch-1 của bài gốc bằng các test so sánh cả hai trên cùng một mô hình tham
+chiếu.
+
+\textbf{PCA.}
+Chúng tôi dùng đúng bộ giải SVD chính xác (\texttt{svd\_solver} ``full'') để các lần
+chạy lặp lại giống nhau đến từng bit; phụ lục A của bài gốc lập luận rằng việc chiếu
+lên 64 thành phần gần như không mất thông tin so với không gian đầy đủ; thành phần
+thứ 64 giải thích từ 0.13\% đến 0.23\% phương sai token-cuối của từng tầng trên RQ và
+tối đa 0.27\% trên SRAQ, nhất quán với nhận định ``thấp hơn nhiều so với 1\%'' của bài
+gốc. Trên RQ, 64 thành phần giữ trung vị 64.0\% phương sai ở không gian token cuối
+và 96.8\% ở không gian trung bình token.
+
+\textbf{Probe.}
+Probe logistic tối thiểu cross-entropy; probe hinge tối thiểu hàm mất mát biên
+$\mathrm{clamp}(1 - y\cdot z)$ với $y \in \{-1, 1\}$; cả hai là ánh xạ tuyến tính đơn
+không bias, huấn luyện bằng SGD (lr 0.1, weight decay 0, batch 256, tối đa 1000
+epoch, patience 20 theo loss trên validation). Năm sửa lỗi đối với mã đã công bố:
+ánh xạ tên cách chia, tải artifact một lần thay vì mỗi tầng một lần, đặt lại seed từng
+tầng để các tập con tầng so sánh được, không đụng tới tập test trong lúc huấn luyện,
+và ghi lại AUROC trên validation. Vì bài gốc không nêu siêu tham số và mã nguồn công
+bố mâu thuẫn với chính nó, chúng tôi dùng các mặc định của \texttt{train.py} và báo
+cáo phép kiểm tra độ nhạy thay vì chọn lại giá trị theo validation.
+
+\textbf{Phép đo.}
+Tương quan Spearman giữa điểm của hai probe tính trên tập test với khoảng tin cậy
+bootstrap ($B = 2000$, seed 0, đơn vị lấy mẫu là ví dụ); Jaccard của 20\% xếp cao
+nhất và thấp nhất dùng tỷ lệ 0.2 như bài gốc (notebook chuyển giao đã công bố dùng
+0.1). Công thức đóng $w_x = C^\top w_z$, $b_x = -\mu\cdot w_x$ được dùng làm phép tự
+kiểm tra phép ánh xạ ngược: AUROC tính lại trong không gian gốc trùng với AUROC
+trong không gian PCA, với sai lệch tuyệt đối tối đa dưới 0.001 trên cả hai bộ.
+
+\textbf{Kiểm soát.}
+Đối chứng xáo trộn nhãn huấn luyện lại probe logistic trên nhãn train bị hoán vị
+(có seed) rồi chấm trên nhãn test thật không đổi; trọng số của các probe này không
+được lưu. Đại lượng độ dài gồm số từ dùng làm điểm, hệ số tương quan hạng giữa điểm
+và số từ, và AUROC của probe trong từng nhóm độ dài (tercile) của tập test. Ổn định
+theo seed huấn luyện lại mọi tầng với seed 42, 1 và 2 và so độ lệch chuẩn theo seed
+với độ rộng khoảng tin cậy giải tích. Giao thức chuyển giao có một test riêng trong
+pipeline: làm hỏng mọi dòng không-phải-test và thấy kết quả chuyển giao không đổi.
+
+\section{Chi tiết kiểm định và giới hạn}
+\label{app:checks}
+
+\textbf{PCA fit trên tập train.}
+Sai lệch theo từng tầng của diffMean không vượt 0.001, trong khi các probe có huấn
+luyện hội tụ về các nghiệm khác hẳn ở một số tầng đơn lẻ: thay đổi lớn nhất tại một
+tầng là 0.205 (hinge, tầng 34) và 0.125 (logistic, tầng 25). Kết luận theo vùng tầng
+không phụ thuộc câu hỏi rò rỉ; giá trị từng tầng của các probe có huấn luyện không so
+sánh được giữa hai kiểu fit, một quan sát về sự hội tụ của SGD trong 64 chiều chứ
+không phải về rò rỉ.
+
+\textbf{Đối chứng xáo trộn nhãn.}
+Nền so sánh đúng là probe không nhãn, tức một hướng tùy ý: trên 500 hướng đơn vị
+ngẫu nhiên mỗi tầng, 95\% đạt AUROC từ khoảng 0.31 đến 0.70. Probe logistic thật nằm
+trên phân vị 97.5 của nền này ở 36 trên 37 tầng; ngoại lệ là tầng 25, tầng mà phân
+tích seed cũng đánh dấu là bất ổn định. Một cách đọc trước đây quy sự phân tán của
+đối chứng cho dừng sớm; chẩn đoán bác bỏ cách đọc đó: xáo trộn cả nhãn validation thì
+sự phân tán không đổi (trung bình 0.539).
+
+\textbf{Độ dài.}
+Lớp tu từ dài hơn lớp thông tin (trung bình 28.9 so với 26.6 từ trong tập test của
+RQ). Tương quan hạng giữa điểm của probe logistic và độ dài trung bình 0.17 ở vùng
+giữa (hinge 0.18); điểm của diffMean tương quan với độ dài nhiều hơn (trung bình 0.27,
+dương ở cả 37 tầng), nhất quán với thị hiếu của hướng này cho các đoạn tu từ dài hơn,
+mang tính diễn ngôn, trong phân tích định tính của bài gốc.
+
+\textbf{Seed.}
+Trung bình vùng giữa theo seed 42, 1, 2 là 0.825 / 0.820 / 0.798 (logistic) và
+0.825 / 0.810 / 0.795 (hinge): các kết luận theo vùng đúng với mọi seed (trung bình
+vùng giữa của hinge dịch nhiều nhất, 0.030). Từng tầng nhiễu hơn: độ lệch chuẩn theo
+seed tới 0.133 (logistic, tầng
+24; AUROC theo seed 0.844 / 0.832 / 0.608). Trên SRAQ, trung bình vùng giữa theo seed
+là 0.788 / 0.783 / 0.778 (logistic) và 0.780 / 0.768 / 0.762 (hinge); độ lệch chuẩn
+tới 0.144 (hinge, tầng 26), vượt độ rộng khoảng tin cậy trung bình 0.081 ở 3 trên 37
+tầng với mỗi probe có huấn luyện.
+
+\textbf{Giới hạn theo từng loại.}
+\emph{Tính hợp lệ của khái niệm đo}: AUROC không phụ thuộc ngưỡng, còn phân tích lỗi
+(Phụ lục~\ref{app:errors}) cố định ngưỡng 0, một trong nhiều điểm vận hành.
+\emph{Tính hợp lệ nội tại}: đối chứng chia sẻ phần đánh giá với probe thật và được đọc
+trên nền hướng ngẫu nhiên; chạy lại với nhãn validation cũng xáo trộn thì sự phân tán
+không đổi, nên việc chọn epoch theo nhãn validation thật không phải nguyên nhân; các
+siêu tham số mặc định đi kèm phép kiểm tra độ nhạy. \emph{Tính hợp lệ bên ngoài}: RQ
+là tiếng Anh trên Twitter với nhiễu vốn có; bài gốc báo cáo xu hướng tương tự cho các
+mô hình nhỏ hơn trong phụ lục, nhưng không gì ở đây xác lập sự tách biệt cho họ mô
+hình khác hay quy mô 32B/70B. \emph{Tính hợp lệ thống kê}: mỗi AUROC theo tầng có
+khoảng tin cậy khoảng $\pm 0.028$, 37 tầng được đọc cho mỗi probe, không hiệu chỉnh so
+sánh bội vì các phát biểu nói về vùng tầng; khác biệt giữa các probe chỉ được nêu khi
+khoảng tin cậy của hai đại lượng không giao nhau. \emph{Tính hợp lệ hệ thống}: mức thua
+của gộp trung bình ở 4B lớn hơn hình của bài gốc gợi ý; chúng tôi đã kiểm tra đó không
+phải hệ quả của bước nén nhưng không loại trừ các giải thích riêng của 4B khác.
+
+\textbf{Dữ liệu SRAQ.}
+Bản phát hành công khai của SRAQ không sạch hẳn: mười ba đoạn xuất hiện nhiều hơn một
+lần, mười đoạn ở cả tập train lẫn tập test (22 trên 484 dòng test, 4.5\%), và năm
+trong mười ba nhóm đoạn trùng nhau mang nhãn mâu thuẫn. Chúng tôi giữ nguyên mọi nhãn
+và cách chia và báo cáo vấn đề này thay vì sửa dữ liệu
+(Bảng~\ref{tab:deviations}).
+
+\section{Phân tích lỗi và nhật ký sai lệch}
+\label{app:errors}
+
+Tại tầng đỉnh của probe logistic (tầng 28), lấy ngưỡng 0 cho điểm thì độ chính xác là
+0.773 với logistic, 0.767 với hinge và 0.700 với diffMean (Bảng~\ref{tab:errors}).
+Các probe đồng thuận với nhau theo đúng dạng như hướng của chúng: logistic và hinge
+cùng dự đoán trên 91.4\% ví dụ test, các cặp có diffMean trên 70.9\% và 79.3\%, và cả
+ba probe cùng dự đoán trên 70.8\%. Cả ba cùng sai trên 11.8\% tập test, những trường
+hợp thực sự mơ hồ bất kể họ probe. Lỗi không đi theo độ dài: âm tính giả của probe
+logistic trung bình 27.5 từ so với 28.9 của các ví dụ tu từ, và dương tính giả 28.2 từ
+so với 26.6 của các ví dụ thông tin.
+
+Bảng~\ref{tab:deviations} ghi lại mọi sai lệch khỏi quy trình của bài gốc kèm hệ quả
+của nó, trong đó phép kiểm tra độ nhạy siêu tham số của probe: trên một tầng giữa,
+AUROC validation nằm trong 0.889--0.902 khi lr thay đổi từ 0.1 đến 0.001. Chúng tôi
+giữ mặc định cho kết quả chính và báo cáo độ nhạy, thay vì chọn lại giá trị theo
+validation.
+
+\clearpage
+
+\section{Các bảng và hình bổ sung}
+\label{app:tables}
+\label{app:figures}
+
+Bảng~\ref{tab:positioning} và~\ref{tab:design} tóm tắt vị trí và thiết kế của công
+trình; Bảng~\ref{tab:metrics} liệt kê các phép đo; Bảng~\ref{tab:auroc}
+và~\ref{tab:alignment} là số liệu phía sau Hình~\ref{fig:auroc}
+và~\ref{fig:alignment}; Bảng~\ref{tab:robustness} và~\ref{tab:sraq-robustness}
+tổng hợp các phép kiểm soát của hai bộ dữ liệu; Bảng~\ref{tab:errors} là phân tích
+lỗi; Bảng~\ref{tab:deviations} là nhật ký sai lệch. Bốn hình cuối là các hình bổ sung
+của Mục~\ref{sec:res:pooling}, \ref{sec:res:sraq} và~\ref{sec:res:transfer}:
+Hình~\ref{fig:pooling} lặp lại Hình~\ref{fig:auroc} với gộp trung bình token,
+Hình~\ref{fig:sraq} cho AUROC theo tầng trên SRAQ, và Hình~\ref{fig:transfer-cosine}
+cùng~\ref{fig:transfer} minh họa chuyển giao giữa hai bộ.
+
+% The first table is placed here, not floated, so that it stays below the heading.
+\input{tables/tab_positioning}
+\input{tables/tab_design}
+\input{tables/tab_metrics}
+\input{tables/tab_auroc}
+\input{tables/tab_alignment}
+\input{tables/tab_robustness}
+\input{tables/tab_sraq_robustness}
+\input{tables/tab_errors}
+\input{tables/tab_deviations}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.72\textwidth]{fig3_auroc_mean_token}
+\caption{AUROC test theo tầng với gộp trung bình token, cùng quy trình với
+Hình~\ref{fig:auroc}.}
+\label{fig:pooling}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.72\textwidth]{fig4_auroc_sraq}
+\caption{AUROC test theo tầng trên SRAQ với dải tin cậy 95\% Hanley--McNeil.
+Gộp token cuối, PCA-64 fit trên toàn bộ dữ liệu, seed 42.}
+\label{fig:sraq}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.72\textwidth]{fig6_transfer_cosine}
+\caption{Cosine giữa hướng của cùng một probe học ở RQ và học ở SRAQ, theo tầng, cả
+hai được ánh xạ ngược về không gian gốc.}
+\label{fig:transfer-cosine}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.7\textwidth]{fig5_transfer_rq_to_sraq}
+\caption{Chuyển giao từ RQ sang SRAQ. Trên: AUROC trên tập test của SRAQ của các
+probe học từ RQ (nét đứt, kèm dải tin cậy 95\%) so với probe riêng của SRAQ (nét
+liền). Giữa và dưới: tương quan Spearman và vùng chồng lấn Jaccard của 20\% xếp cao
+nhất và thấp nhất giữa điểm chuyển giao và điểm của probe SRAQ. Chiều ngược lại ở
+Bảng~\ref{tab:transfer}.}
+\label{fig:transfer}
+\end{figure}

@@ -1,0 +1,146 @@
+% ============================================================
+%  sections/03_results.tex
+% ============================================================
+
+\section{Kết quả}
+\label{sec:results}
+
+Trừ khi nói khác, mọi số dưới đây là trên tập test của bộ RQ (1,000 ví dụ, 457 tu
+từ / 543 thông tin) với PCA fit trên toàn bộ dữ liệu, gộp token cuối;
+Mục~\ref{sec:res:sraq} và~\ref{sec:res:transfer} thêm bộ dữ liệu thứ hai.
+
+\subsection{RQ1: giải mã theo tầng}
+\label{sec:res:auroc}
+
+Hình~\ref{fig:auroc} cho AUROC test theo tầng (số liệu ở Bảng~\ref{tab:auroc},
+Phụ lục~\ref{app:tables}). Dạng của bài gốc tái lập: AUROC đã trên ngẫu nhiên ngay ở
+tầng embedding (0.631--0.641 với cả ba probe), tăng nhanh qua các tầng đầu và tạo cao
+nguyên ở giữa. Probe logistic đạt đỉnh 0.867 (khoảng tin cậy 95\% $[0.844, 0.890]$)
+ở tầng 28, hinge 0.860 $[0.836, 0.884]$ cũng ở tầng đó; trung bình vùng giữa (tầng
+13--25) các probe có huấn luyện đạt 0.825 và diffMean 0.771, và không tầng nào của
+diffMean tới 0.80. Bài gốc báo cáo AUROC của probe có huấn luyện khoảng 0.85--0.9
+trên RQ ở các tầng giữa với diffMean 0.6--0.8 cho mô hình 32B và 70B; dải của chúng
+tôi nằm ngay dưới dải đó và khoảng cách tới diffMean hẹp hơn, nhất quán với việc mô
+hình nhỏ hơn phân tách hai lớp kém sạch hơn một chút.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.66\textwidth]{fig1_auroc_last_token}
+\caption{AUROC test theo tầng (0 = tầng embedding, 36 = tầng cuối) với dải tin cậy
+95\% Hanley--McNeil. Gộp token cuối, PCA-64 fit trên toàn bộ dữ liệu, seed 42.}
+\label{fig:auroc}
+\end{figure}
+
+\subsection{RQ2: so sánh probe}
+\label{sec:res:probes}
+
+Hinge và logistic ứng xử giống nhau, như bài gốc: trung bình vùng giữa của chúng trùng
+nhau đến ba chữ số thập phân (0.825), đỉnh ở cùng tầng, và phân bố từng tầng đi cùng
+nhau. Cả hai hơn diffMean tại đỉnh và trên vùng giữa: tại đỉnh, hai khoảng tin cậy
+không giao nhau
+(logistic 0.867 $[0.844, 0.890]$ so với diffMean 0.799 $[0.770, 0.827]$ ở tầng tốt
+nhất của nó), và trên vùng giữa khoảng cách là 0.054; riêng ở một số tầng sau vùng
+giữa, hai probe có lúc thấp hơn diffMean (Hình~\ref{fig:auroc}). Khoảng cách này hẹp
+hơn của bài gốc (0.85--0.9 so với 0.6--0.8), một quan sát về quy mô chứ không phải một
+kết luận.
+
+\subsection{RQ3: thẳng hàng giữa các probe}
+\label{sec:res:alignment}
+
+Bảng~\ref{tab:alignment} (Phụ lục~\ref{app:tables}) và Hình~\ref{fig:alignment} cho
+kết quả thẳng hàng, sự tách biệt trung tâm của bài gốc, và sự tách biệt này tái lập rõ
+ràng. Hai probe có huấn luyện chỉ về gần cùng một hướng: cosine trung bình 0.922 (nhỏ
+nhất 0.727), tương quan Spearman trung bình giữa điểm test 0.803. diffMean không
+trùng với probe nào: cosine trung bình 0.518 (với logistic) và 0.548 (với hinge),
+Spearman trung bình 0.631 và 0.683 --- cùng sự tách biệt như cosine ``chủ yếu dưới
+0.7'' của bài gốc, nếu có thì mạnh hơn. Tính bất đối xứng của thứ hạng cũng tái lập:
+với mọi cặp probe, 20\% ví dụ xếp cao nhất chồng lấn ít hơn 20\% xếp thấp nhất (trung
+bình 0.533 so với 0.646 cho logistic+hinge; các cặp có diffMean lệch nhiều hơn, nhiều
+nhất là 0.298 so với 0.525). Cách đọc của bài gốc giữ nguyên: các ví dụ thông tin được
+xếp hạng nhất quán giữa các probe, còn các ví dụ tu từ nhất thì không --- AUROC gần
+nhau không có nghĩa thứ hạng gần nhau.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.66\textwidth]{fig2_alignment_last_token}
+\caption{Cosine giữa hướng của các probe theo tầng (gộp token cuối).}
+\label{fig:alignment}
+\end{figure}
+
+\subsection{Gộp trung bình}
+\label{sec:res:pooling}
+
+Ở 4B, gộp trung bình thua rõ token cuối (Hình~\ref{fig:pooling},
+Phụ lục~\ref{app:figures}), mạnh hơn mức bài gốc báo cáo: trung bình vùng giữa giảm
+từ 0.825 xuống 0.582 (logistic), 0.825 xuống 0.632 (hinge) và 0.771 xuống 0.589
+(diffMean); đỉnh giảm từ 0.867--0.860 xuống 0.743--0.756; vài tầng giữa xuống dưới
+0.5. Đây không phải hệ quả của bước nén: không gian trung bình token còn nén được hơn
+nhiều (64 thành phần giữ trung vị 96.8\% phương sai so với 64.0\% của token cuối),
+và sự tách biệt vẫn giữ (Bảng~\ref{tab:alignment}).
+
+\subsection{Bộ dữ liệu thứ hai: SRAQ}
+\label{sec:res:sraq}
+
+Bộ thứ hai của bài gốc kiểm tra xem các kết quả có sống sót qua thay đổi miền, độ dài
+đầu vào và cân bằng nhãn không (609 trên 971 đoạn nhãn tu từ, so với 2,332 trên 4,997
+ở RQ). Bảng~\ref{tab:sraq} cho kết quả gộp token cuối khi chạy y nguyên pipeline trên
+dạng đoạn văn của SRAQ; mọi dạng kết quả mà bài gốc báo cáo cho SRAQ đều có ở 4B.
+
+\input{tables/tab_sraq}
+
+\textbf{Giải mã được và thẳng hàng.}
+Hình~\ref{fig:sraq} (Phụ lục~\ref{app:figures}) cho AUROC theo tầng: ở tầng
+embedding là 0.680--0.684 với cả ba probe và không tầng nào dưới 0.5.
+Trung bình vùng giữa là 0.788 (logistic), 0.780 (hinge) và 0.779 (diffMean), đỉnh
+0.814, 0.813 và 0.808. Khác với RQ, các probe có huấn luyện chỉ hơn diffMean một
+chút: 0.009 và 0.001 trong vùng giữa (RQ: 0.054 cho cả hai), đúng như bài gốc báo cáo
+cho SRAQ. diffMean trùng khoảng nửa hướng với các probe có huấn luyện (cosine 0.503
+và 0.513, khớp với ``$\approx 0.5$'' của bài gốc); hai probe có huấn luyện trùng nhau
+chặt hơn ở RQ (cosine trung bình 0.949 so với 0.922); và 20\% xếp cao nhất chồng
+lấn ít hơn 20\% xếp thấp nhất với mọi cặp (0.613 so với 0.713, 0.355 so với 0.541,
+0.348 so với 0.530).
+
+\textbf{Độ chắc chắn.}
+Các phép kiểm soát (Bảng~\ref{tab:sraq-robustness}, Phụ lục~\ref{app:tables}) đạt
+như ở RQ: probe thật trên nền hướng ngẫu nhiên ở 34 trên 37 tầng, và trung bình vùng
+giữa theo seed là 0.788 / 0.783 / 0.778 (logistic). Hai lưu ý riêng của bộ này. Thứ
+nhất, độ dài là đại lượng thay thế mạnh hơn nhiều so với RQ: riêng số từ đã đạt AUROC
+0.676 (RQ: 0.576) và điểm probe theo độ dài chặt hơn. Trong từng nhóm độ dài ngắn,
+trung bình và dài của tập test, probe logistic vẫn đạt 0.804 / 0.736 / 0.828 ở tầng
+đỉnh; dù vậy, AUROC trên SRAQ không được đọc là độc lập với độ dài. Thứ hai, với chỉ
+384 dòng train, các tầng đơn lẻ nhiễu hơn (độ lệch chuẩn theo seed tới 0.144), nên
+kết quả SRAQ chỉ được phát biểu theo vùng tầng.
+
+\subsection{Chuyển giao giữa hai bộ dữ liệu}
+\label{sec:res:transfer}
+
+Theo giao thức ở Mục~\ref{sec:method}, theo cả hai chiều; Bảng~\ref{tab:transfer}
+cho kết quả với biểu diễn token cuối (Hình~\ref{fig:transfer},
+Phụ lục~\ref{app:figures}).
+
+\textbf{AUROC và hướng.}
+Probe chuyển giao mất ít khi vào SRAQ: trung bình vùng giữa 0.763, 0.767 và 0.795 so
+với probe riêng của SRAQ 0.788, 0.780 và 0.779 ($\Delta$ ở Bảng~\ref{tab:transfer}),
+đạt ít nhất 0.7 ở 31, 32 và 35 trong 37 tầng. Khi vào RQ, mức
+giảm lớn hơn với các probe có huấn luyện ($-0.111$ và $-0.128$) và nhỏ với diffMean
+($-0.023$). Điều này khớp với ``mức giảm nhỏ'' của bài gốc tới các giá trị quanh
+0.7--0.8; diffMean chuyển giao tốt bằng hoặc hơn các probe có huấn luyện ở cả hai
+chiều, và probe học từ SRAQ chuyển giao vào RQ kém hơn chiều ngược lại. Về hướng, hai
+phiên bản của cùng một probe học ở hai bộ xa nhau
+(Hình~\ref{fig:transfer-cosine}, Phụ lục~\ref{app:figures}): cosine trung bình theo
+tầng 0.140 (logistic), 0.133 (hinge) và 0.371 (diffMean); giá trị của các probe có
+huấn luyện nằm dưới mức ``thường quanh 0.2--0.4'' của bài gốc.
+
+\textbf{Thứ hạng và độ dài.}
+Điểm chuyển giao và điểm của probe bộ đích chỉ trùng ở mức vừa phải với các probe có
+huấn luyện (Spearman vùng giữa 0.584 và 0.569 khi vào SRAQ; 0.471 và 0.415 khi vào
+RQ) và chặt với diffMean (0.810 và 0.824). Tính bất đối xứng của thứ hạng giữ nguyên
+khi chuyển giao: với mọi probe và mọi chiều, vùng chồng lấn 20\% cao nhất nằm dưới
+20\% thấp nhất (các cột $J$ của Bảng~\ref{tab:transfer}). Chuyển giao vào SRAQ không
+độc lập với độ dài: các probe RQ chuyển giao theo độ dài của SRAQ (trung bình
+$|\rho|$ vùng giữa 0.441, 0.496 và 0.608), dù giữ 0.727 / 0.731 / 0.759 tính trung
+bình trong từng nhóm độ dài, trên nền chỉ-dùng-độ-dài 0.676; chiều ngược lại theo độ
+dài ít hơn (0.238, 0.209 và 0.390). Điểm chuyển giao cho thấy hướng của bộ nguồn giải
+mã được trên dữ liệu bộ đích, chứ không phải mô hình dùng một hướng chung.
+
+\input{tables/tab_transfer}

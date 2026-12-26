@@ -4,23 +4,23 @@
 
 \begin{table}[t]
 \centering
-\caption{Replication design: the original study \cite{yao2026rhetorical} against this work.}
+\caption{Thiết kế tái lập: nghiên cứu gốc \cite{yao2026rhetorical} so với công trình này.}
 \label{tab:design}
 \footnotesize
-\begin{tabular}{p{3.0cm}p{4.0cm}p{4.4cm}}
+\begin{tabular}{p{2.6cm}p{4.2cm}p{4.4cm}}
 \toprule
-\textbf{Component} & \textbf{Original} & \textbf{This work} \\
+\textbf{Thành phần} & \textbf{Bài gốc} & \textbf{Công trình này} \\
 \midrule
-Datasets & RQ + SRAQ & RQ + SRAQ \\
-Models & Qwen3-32B, Llama-3.3-70B & Qwen3-4B (fp16) \\
-Formulation & RQ: question with context; SRAQ: paragraph (main), full turn (appendix) & RQ: question with context; SRAQ: paragraph only \\
-Pooling & last token and mean token & last token and mean token \\
-PCA & 64 components per setting & 64 components, fitted on all rows (published protocol); on RQ also on training rows (leakage-controlled variant) \\
-Probes & diffMean, hinge, logistic & same, with the released trainer vendored and repaired \\
-Hyperparameters & not stated in the paper & released \texttt{train.py} defaults (SGD, lr 0.1, weight decay 0, batch 256, $\leq 1000$ epochs, patience 20) \\
-Metrics & AUROC, cosine, Spearman, Jaccard, Hanley--McNeil CI & same, plus a random-direction reference for the negative control and a length proxy \\
-Evaluation & test split & test split, touched once per (probe, layer) \\
-Transfer & cross-dataset (RQ $\leftrightarrow$ SRAQ) & same, both directions, scored on the target test split only \\
+Bộ dữ liệu & RQ + SRAQ & RQ + SRAQ \\
+Mô hình & Qwen3-32B, Llama-3.3-70B & Qwen3-4B (fp16) \\
+Dạng đầu vào & RQ: câu hỏi kèm ngữ cảnh; SRAQ: đoạn văn (chính), full-turn (phụ lục) & RQ: câu hỏi kèm ngữ cảnh; SRAQ: chỉ đoạn văn \\
+Gộp & token cuối và trung bình token & token cuối và trung bình token \\
+PCA & 64 thành phần cho mỗi thiết lập & 64 thành phần, fit trên toàn bộ dữ liệu (quy trình đã công bố); với RQ thêm fit trên các dòng train (biến thể kiểm soát rò rỉ) \\
+Probe & diffMean, hinge, logistic & như vậy, với bộ huấn luyện đã công bố được đưa vào và sửa lỗi \\
+Siêu tham số & không nêu trong bài & mặc định của \texttt{train.py} đã công bố (SGD, lr 0.1, weight decay 0, batch 256, tối đa 1000 epoch, patience 20) \\
+Phép đo & AUROC, cosine, Spearman, Jaccard, khoảng tin cậy Hanley--McNeil & như vậy, cộng thêm nền hướng ngẫu nhiên cho đối chứng âm và đại lượng độ dài \\
+Đánh giá & tập test & tập test, chạm một lần mỗi (probe, tầng) \\
+Chuyển giao & giữa hai bộ (RQ $\leftrightarrow$ SRAQ) & như vậy, cả hai chiều, chỉ chấm trên tập test của bộ đích \\
 \bottomrule
 \end{tabular}
 \end{table}

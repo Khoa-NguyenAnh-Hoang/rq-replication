@@ -1,22 +1,35 @@
 % ============================================================
-%  main.tex — Springer LNCS course paper
-%  Rhetorical Questions in LLM Representations: A Partial
-%  Replication at 4B Scale (DS310)
+%  main.tex — Springer LNCS course paper (tiếng Việt)
+%  Câu hỏi tu từ trong biểu diễn của mô hình ngôn ngữ lớn:
+%  tái lập một phần ở quy mô 4B (DS310)
 %
-%  Compile (Overleaf: upload report/paper/ as the root):
+%  Compile (Overleaf: upload report/paper/ as the root, pdfLaTeX):
 %    pdflatex main.tex && bibtex main && pdflatex main.tex && pdflatex main.tex
 %
 %  Measured tables (tables/tab_auroc, tab_alignment, tab_robustness,
 %  tab_errors, tab_sraq, tab_sraq_robustness, tab_transfer) are generated
 %  by scripts/make_report_assets.py from the
 %  metrics records; regenerate rather than editing them by hand.
+%
+%  Page budget: the main text (up to Section 5) must stay within 8 pages;
+%  references and the appendix are not counted.
 % ============================================================
 \documentclass[runningheads]{llncs}
 
-% ---------- Packages ----------
-\usepackage[T1]{fontenc}
-\usepackage[utf8]{inputenc}
-\usepackage[english]{babel}
+% ---------- Fonts and Vietnamese ----------
+% pdfLaTeX (Overleaf default): T5-encoded Computer Modern. XeTeX-based engines (the
+% local Tectonic check): the same fonts from the OpenType files, because XeTeX
+% cannot build the Vietnamese double accents in T5. Both have identical metrics.
+\ifdefined\XeTeXrevision
+  \usepackage{fontspec}
+  \setmainfont{lmroman10-regular}[BoldFont=lmroman10-bold, ItalicFont=lmroman10-italic, BoldItalicFont=lmroman10-bolditalic, Extension=.otf]
+  \setsansfont{lmsans10-regular}[BoldFont=lmsans10-bold, ItalicFont=lmsans10-oblique, BoldItalicFont=lmsans10-boldoblique, Extension=.otf]
+  \setmonofont{lmmono10-regular}[BoldFont=lmmonolt10-bold, ItalicFont=lmmono10-italic, BoldItalicFont=lmmonolt10-boldoblique, Extension=.otf]
+\else
+  \usepackage[T5]{fontenc}
+  \usepackage[utf8]{inputenc}
+\fi
+\usepackage[english,vietnamese]{babel}
 \usepackage{graphicx}
 \usepackage{booktabs}
 \usepackage{amsmath}
@@ -26,41 +39,48 @@
 % ---------- Graphics path ----------
 \graphicspath{{figures/}}
 
+% ---------- Names that the class or babel may set differently ----------
+% babel-vietnamese rewrites \abstractname and \refname when the document starts
+% (it would print "Tóm tắt nội dung" and "Tài liệu"), so those two are renewed at
+% \begin{document}; \keywordname is a plain macro of the class.
+\renewcommand{\keywordname}{\textbf{Từ khóa:}}
+% The class joins the authors with "and"; a Vietnamese paper says "và".
+\renewcommand{\andname}{và}
+\renewcommand{\lastandname}{\unskip, và}
+\AtBeginDocument{\renewcommand{\abstractname}{Tóm tắt.}%
+  \renewcommand{\refname}{Tài liệu tham khảo}}
+
 % ============================================================
 \begin{document}
 
-\title{Do Probes with Similar AUROC Point\\
-in the Same Direction?\\
-A Partial Replication at 4B Scale}
+\title{Các probe có AUROC gần nhau có chỉ về cùng một hướng?\\
+Tái lập một phần ở quy mô 4B}
 
-\titlerunning{A Partial Replication at 4B Scale}
+\titlerunning{Tái lập một phần ở quy mô 4B}
 
-\author{
-    \textbf{Ho\`ang Nguy\~e\~n Anh Khoa}\textsuperscript{1}\footnote{Replication of Yao, Anand, Zhuang, and Jiang, ACL 2026 \cite{yao2026rhetorical}. Code and artifacts: \url{https://github.com/Khoa-NguyenAnh-Hoang/rq-replication}.}\\
-    \textsuperscript{1}University of Information Technology\\
-    Vietnam National University Ho Chi Minh City, Vietnam\\
-    \texttt{23520736@gm.uit.edu.vn}
-}
+% Both authors share one institute, so LNCS needs no superscripts.
+\author{Ho\`ang Nguy\~\~en Anh Khoa \and Mai Huy Khang}
 
-\authorrunning{H. N. A. Khoa}
+\authorrunning{H. N. A. Khoa và M. H. Khang}
 
-\institute{University of Information Technology,\\
-Vietnam National University Ho Chi Minh City, Vietnam\\
-\email{23520736@gm.uit.edu.vn}}
+\institute{Đại học Công nghệ Thông tin,\\
+Đại học Quốc gia Thành phố Hồ Chí Minh, Việt Nam\\
+\email{23520736@gm.uit.edu.vn}, \email{23520692@gm.uit.edu.vn}}
 
 \maketitle
 
 \input{sections/00_abstract}
 \input{sections/01_introduction}
-\input{sections/02_related_work}
-\input{sections/03_replication_design}
-\input{sections/04_methodology}
-\input{sections/05_results}
-\input{sections/06_threats}
-\input{sections/07_reproducibility}
-\input{sections/08_conclusion}
+\input{sections/02_method}
+\input{sections/03_results}
+\input{sections/04_robustness}
+\input{sections/05_conclusion}
 
 \bibliographystyle{splncs04}
 \bibliography{sections/references}
+
+% The appendix starts on a fresh page so its floats never drift onto a reference page.
+\clearpage
+\input{sections/06_appendix}
 
 \end{document}
