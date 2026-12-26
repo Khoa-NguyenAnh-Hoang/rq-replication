@@ -64,10 +64,11 @@ Tài liệu này là **hướng dẫn dựng slide**, không phải slide. Bạn
 - Đối lập: "What time does the store open?" → xin thông tin
 - Bộ dữ liệu RQ: 4,997 câu trên Twitter, 2,332 câu tu từ / 2,665 câu thông tin
 - Chia sẵn: 3,200 train / 797 validation / 1,000 test
+- Bộ dữ liệu SRAQ (thứ hai của bài gốc): 971 đoạn thảo luận, 609 câu tu từ / 362 câu thông tin — chia sẵn 384 train / 103 validation / 484 test
 
 **Ảnh/bảng:** có thể thêm 1 screenshot một tweet thật từ `report/assets/` (điền tên file nếu bạn chọn).
 
-**Kịch bản:** "Câu hỏi tu từ khác câu hỏi thường ở mục đích: người nói không cần câu trả lời, mà muốn thuyết phục hoặc bày tỏ thái độ. Bộ dữ liệu RQ gồm 4,997 câu hỏi Twitter do Zhuang và Riloff gắn nhãn, trong đó 2,332 câu tu từ. Mọi kết quả dưới đây đều chỉ tính trên 1,000 câu test mà mô hình chưa từng thấy — train và validation chỉ dùng để huấn luyện và dừng sớm. Điều này quan trọng vì kết quả không thể là học vẹt."
+**Kịch bản:** "Câu hỏi tu từ khác câu hỏi thường ở mục đích: người nói không cần câu trả lời, mà muốn thuyết phục hoặc bày tỏ thái độ. Bộ dữ liệu RQ gồm 4,997 câu hỏi Twitter do Zhuang và Riloff gắn nhãn, trong đó 2,332 câu tu từ. Mọi kết quả dưới đây đều chỉ tính trên 1,000 câu test mà mô hình chưa từng thấy — train và validation chỉ dùng để huấn luyện và dừng sớm. Điều này quan trọng vì kết quả không thể là học vẹt. Bài báo gốc còn có bộ dữ liệu thứ hai, SRAQ — 971 đoạn thảo luận — mình sẽ quay lại ở phần tư."
 
 ## Slide 4 — Tu từ hay tìm kiếm thông tin? (~40 giây)
 
