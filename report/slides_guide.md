@@ -42,21 +42,20 @@ Tài liệu này là **hướng dẫn dựng slide**, không phải slide. Bạn
 **Ảnh/bảng:** không cần; nền đơn giản.
 
 **Kịch bản nói (~80 từ):**
-"Xin chào thầy/cô và các bạn. Mình là Khoa, đồ án của mình là tái lập một phần bài báo 'Rhetorical Questions in LLM Representations' đăng tại ACL 2026. Câu hỏi nghiên cứu của bài báo rất hay: khi mô hình ngôn ngữ đọc một câu hỏi tu từ, thông tin 'đây là câu tu từ' có nằm gọn trong một hướng tuyến tính nào đó của không gian biểu diễn không? Mình tái lập cả hai kết luận chính của bài báo ở quy mô nhỏ hơn nhiều — mô hình 4B thay vì 32B và 70B — và thêm phần kiểm định chắc chắn hơn gốc."
+"Xin chào thầy/cô và các bạn. Mình là Khoa, đồ án của mình là tái lập một phần bài báo 'Rhetorical Questions in LLM Representations' đăng tại ACL 2026. Câu hỏi nghiên cứu của bài báo rất hay: khi mô hình ngôn ngữ đọc một câu hỏi tu từ, thông tin 'đây là câu tu từ' có nằm gọn trong một hướng tuyến tính nào đó của không gian biểu diễn không? Mình tái lập cả hai kết luận chính của bài báo ở quy mô nhỏ hơn nhiều — mô hình 4B thay vì 32B và 70B, trên cả hai bộ dữ liệu của bài báo — và thêm phần kiểm định chắc chắn hơn gốc."
 
 ## Slide 2 — Nội dung trình bày
 
 **Trên slide:**
-1. Động cơ & bài báo gốc
-2. Thiết kế tái lập
-3. Kết quả: 3 câu hỏi nghiên cứu
-4. Kiểm định độ chắc chắn (robustness)
-5. Bộ dữ liệu thứ hai & chuyển giao giữa hai bộ
-6. Kết luận & hạn chế
+1. Bài báo gốc & thiết kế tái lập
+2. Kết quả: 3 câu hỏi nghiên cứu
+3. Kiểm định độ chắc chắn (robustness)
+4. Bộ dữ liệu thứ hai & chuyển giao giữa hai bộ
+5. Kết luận & hạn chế
 
 **Ảnh/bảng:** không cần.
 
-**Kịch bản:** "Trình bày của mình gồm sáu phần. Phần một là động cơ và tóm tắt bài báo gốc. Phần hai là thiết kế tái lập: mình giữ nguyên quy trình gốc, đổi mô hình xuống 4B, và bổ sung các phép kiểm soát mà bản gốc không có. Phần ba là kết quả theo đúng ba câu hỏi nghiên cứu của bài báo. Phần bốn là kiểm tra xem kết quả có phụ thuộc vào cách chia dữ liệu PCA, độ dài câu, hay giá trị ngẫu nhiên không. Phần năm là bộ dữ liệu thứ hai và phép chuyển giao giữa hai bộ. Cuối cùng là kết luận và hạn chế."
+**Kịch bản:** "Trình bày của mình gồm năm phần. Phần một là động cơ, tóm tắt bài báo gốc và thiết kế tái lập: mình giữ nguyên quy trình gốc, đổi mô hình xuống 4B, và bổ sung các phép kiểm soát mà bản gốc không có. Phần hai là kết quả theo đúng ba câu hỏi nghiên cứu của bài báo. Phần ba là kiểm tra xem kết quả có phụ thuộc vào cách chia dữ liệu PCA, độ dài câu, hay giá trị ngẫu nhiên không. Phần bốn là bộ dữ liệu thứ hai và phép chuyển giao giữa hai bộ. Cuối cùng là kết luận và hạn chế."
 
 ## Slide 3 — Câu hỏi tu từ là gì?
 
@@ -96,7 +95,7 @@ Tài liệu này là **hướng dẫn dựng slide**, không phải slide. Bạn
 - RQ1: tín hiệu "tu từ" xuất hiện ở tầng nào của mô hình?
 - RQ2: probe có huấn luyện (logistic, hinge) có hơn diffMean không?
 - RQ3: hai probe có AUROC giống nhau có chỉ cùng MỘT hướng không?
-- Kết luận gốc: có — nhưng probe khác nhau tìm ra hướng KHÁC nhau
+- Kết luận gốc: giải mã được — nhưng các probe tìm ra hướng KHÁC nhau
 - Bài gốc còn kiểm tra trên bộ dữ liệu thứ hai (SRAQ) và chuyển giao hướng giữa hai bộ
 
 **Ảnh/bảng:** có thể chụp Fig. 1/Fig. 2 của bài báo gốc (PDF trong repo, trang 159–160).
@@ -224,7 +223,7 @@ lập — chỉ 1/7 bước cần GPU"; mọi chữ ≥ 14pt. Xuất PNG tỷ l�
 
 **Trên slide:**
 - Chạy lại toàn bộ với seed 42 / 1 / 2
-- Trung bình vùng giữa: logistic 0.825 / 0.820 / 0.798 — band chắc chắn
+- Trung bình vùng giữa: logistic 0.825 / 0.820 / 0.798 — vùng tầng chắc chắn
 - Nhưng từng tầng: độ lệch chuẩn tới 0.133 > CI 0.056 (11/37 tầng)
 - ⇒ tin các con số THEO VÙNG TẦNG, đừng tin một tầng đơn lẻ
 
@@ -258,7 +257,7 @@ lập — chỉ 1/7 bước cần GPU"; mọi chữ ≥ 14pt. Xuất PNG tỷ l�
 
 **Ảnh/bảng:** `fig5_transfer_rq_to_sraq.png` (trái, cắt lấy ô trên cùng nếu cần gọn) + `fig6_transfer_cosine.png` (phải); hoặc bảng `tab_transfer`.
 
-**Kịch bản (~95 từ):** "Phép cuối cùng theo bài báo gốc: lấy hướng probe học từ bộ dữ liệu này, mang sang chấm điểm bộ dữ liệu kia — không học thêm gì từ bộ đích. Hướng học từ RQ sang SRAQ vẫn đạt 0.76 đến 0.80, chỉ giảm khoảng 0.01–0.03 so với probe riêng của SRAQ. Ngược lại, hướng từ SRAQ sang RQ giảm rõ hơn với hai probe có huấn luyện, còn khoảng 0.70–0.71. Điểm thú vị nhất: cùng một probe nhưng học ở hai bộ thì hai hướng gần như vuông góc — cosine chỉ 0.13–0.14. Tức là hai bộ chia sẻ một thành phần tuyến tính chung, nhưng chỉ một phần — đúng kết luận của bài gốc."
+**Kịch bản (~95 từ):** "Phép cuối cùng theo bài báo gốc: lấy hướng probe học từ bộ dữ liệu này, mang sang chấm điểm bộ dữ liệu kia — không học thêm gì từ bộ đích. Hướng học từ RQ sang SRAQ vẫn đạt 0.76 đến 0.80, chỉ thay đổi khoảng 0.01–0.03 so với probe riêng của SRAQ — giảm với hai probe có huấn luyện. Ngược lại, hướng từ SRAQ sang RQ giảm rõ hơn với hai probe có huấn luyện, còn khoảng 0.70–0.71. Điểm thú vị nhất: cùng một probe nhưng học ở hai bộ thì hai hướng gần như vuông góc — cosine chỉ 0.13–0.14. Tức là hai bộ chia sẻ một thành phần tuyến tính chung, nhưng chỉ một phần — đúng kết luận của bài gốc."
 
 **Nếu bị hỏi thêm:** (a) diffMean chuyển giao tốt bằng hoặc hơn hai probe có huấn luyện ở cả hai chiều; (b) chuyển giao vào SRAQ không độc lập với độ dài — điểm của probe RQ trên SRAQ vẫn theo độ dài (|ρ| 0.44–0.61 ở vùng giữa); (c) cosine 0.13–0.14 của probe có huấn luyện thấp hơn khoảng 0.2–0.4 mà bài gốc báo cáo.
 
@@ -268,7 +267,7 @@ lập — chỉ 1/7 bước cần GPU"; mọi chữ ≥ 14pt. Xuất PNG tỷ l�
 - Giá trị tuyệt đối không so sánh được: 4B vs 32B/70B — chỉ so HÌNH DẠNG
 - PCA fit: bản gốc fit trên tất cả dòng (mâu thuẫn với phụ lục chính nó) → mình chạy cả 2 biến thể; trung bình vùng tầng lệch ≤0.015
 - SRAQ: nhỏ (384 dòng train), độ dài là tín hiệu nền (0.676); dữ liệu gốc có 10 đoạn nằm cả ở train lẫn test (22/484 dòng test) — đồ án giữ nguyên nhãn và cách chia, chỉ ghi nhận
-- Hạn chế: 1 mô hình, 2 dataset, 3 seed; hyperparameters của gốc không được công bố
+- Hạn chế: 1 mô hình, 2 bộ dữ liệu, 3 seed; hyperparameters của gốc không được công bố
 - Không bao giờ có claim nhân quả: probe chỉ chứng minh "đọc được", không chứng minh "mô hình dùng"
 
 **Ảnh/bảng:** bảng `tab_deviations` (chụp).
